@@ -366,6 +366,11 @@ SYSTEMS = {
     "dojo_no_extract": lambda be, c: _dojo(be, c, with_extract=False),
     "dojo_holistic": lambda be, c: _dojo(be, c, sim="holistic"),
     "calpanel": lambda be, c: _dojo(be, c, sim="calpanel", with_sev=True),   # concern precedents inform the checks upstream; the AC gets labelled ICML precedents
+    # ablations of the default mode (run with +cal): one component removed at a time
+    "abl_no_check": lambda be, c: _dojo(be, c, sim="wpplus", with_sev=True, with_check=False),
+    "abl_no_extract": lambda be, c: _dojo(be, c, sim="wpplus", with_extract=False),
+    "abl_no_precedents": lambda be, c: _dojo(be, c, sim="wpplus", with_sev=True, with_precs=False),
+    "abl_no_severity": lambda be, c: _dojo(be, c, sim="wpplus"),
     "wp_a": lambda be, c: _dojo(be, c, sim="wpplus", with_sev=True),                    # + verdicts, major/minor, precedents for major concerns
     "wp_b": lambda be, c: _dojo(be, c, sim="wpplus", with_sev=True, with_precs=False),  # + verdicts and major/minor, no precedents
     "wp_c": lambda be, c: _wp_precs_only(be, c),                                        # + precedents only

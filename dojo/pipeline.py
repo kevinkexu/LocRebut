@@ -374,7 +374,7 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
                    pointers=pointers(manuscript, draft), parser=manuscript.source)
         tm["check"] = time.time() - t2
         rnd = this_round or ((hist[-1]["round"] + 1) if hist else 1)
-        sim = SIM.get(simulator)(backend, review, draft, concerns, flat, checks, [t for t, _ in evs], hist, cfg, this_round=rnd)
+        sim = SIM.get(simulator)(backend, review, draft, concerns, flat, checks, [t for t, _ in evs], hist, cfg, this_round=rnd, manuscript=manuscript)
         yield dict(type="panel", panel=sim["panel"])
         ac = sim["ac"]
         delta = (ac["prob"] - prev["prob"]) if ac["prob"] is not None and prev.get("prob") is not None else None

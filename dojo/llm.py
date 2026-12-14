@@ -120,8 +120,10 @@ def _backend_call(backend, messages, max_tokens, temperature, think, sample=0):
         return _openai_like(base, secret("qwen-4-max-key"), "qwen4-max", messages, max_tokens, temperature,
                             extra={"enable_thinking": bool(think)})
     if backend == "luna":   # gpt-6-luna through OpenRouter, the frontier-model key (xk-windows only)
+        # a reasoning model: with a short max_tokens it can spend everything on reasoning and return no text, so reasoning is kept
+        # minimal (same for every method) and the budget for the answer is raised
         return _openai_like("https://openrouter.ai/api/v1", secret("OPENROUTER_FRONTIER_API_KEY"), os.environ.get("LUNA_MODEL", "openai/gpt-6-luna"),
-                            messages, max_tokens, temperature)
+                            messages, max(max_tokens, 1500), temperature, extra={"reasoning": {"effort": os.environ.get("LUNA_EFFORT", "minimal")}})
     if backend == "deepseek":
         return _openai_like("https://openrouter.ai/api/v1", secret("OPENROUTER_OTHER_API_KEY"), os.environ.get("DEEPSEEK_MODEL", "deepseek/deepseek-v4.1-flash"),
                             messages, max_tokens, temperature, extra={"provider": {"sort": "price"}, "reasoning": {"enabled": bool(think)}})  # cheapest provider
