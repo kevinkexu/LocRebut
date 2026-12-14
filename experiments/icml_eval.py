@@ -149,12 +149,13 @@ DIRECT_SYS = ("You read a peer review of an ICML paper and the authors' rebuttal
               "`prob_raised`: the probability, 0-100, that the reviewer raises the overall score. "
               "Reply with JSON only: {{\"resolution\": \"...\", \"prob_raised\": <integer>}}.")
 
+JUDGE = dict(sample=0, temperature=0.0)
 def _direct(be, case, with_paper):
     u = ""
     if with_paper: u += f"=== Paper (text extracted from the PDF) ===\n{txt_of(case['paper'])[:PAPER_MAX]}\n\n"
     u += f"=== Review ===\n{case['review'][:REVIEW_MAX]}\n\n=== Authors' rebuttal ===\n{case['reply'][:REPLY_MAX]}\n\nReturn the JSON now."
     d = parse_json(chat(be, [{"role": "system", "content": DIRECT_SYS.format(paper=", together with the paper itself" if with_paper else "")},
-                             {"role": "user", "content": u}], max_tokens=200)) or {}
+                             {"role": "user", "content": u}], max_tokens=200, **JUDGE)) or {}
     res = d.get("resolution") if d.get("resolution") in RES3 else None
     try: p = min(100.0, max(0.0, float(d["prob_raised"]))) / 100
     except Exception: p = None
@@ -167,7 +168,12 @@ def res_from_checks(checks):
     if all(c["status"] == "resolved" for c in checks): return "fully_resolved"
     return "partially_resolved" if diagnose.coverage(checks) >= 0.5 else "partially_resolved_or_unresolved"
 
-def _dojo(be, case, with_precs=True, k=3, sim="personas_ac", with_check=True, with_extract=True):
+def _wp_precs_only(be, case, k=3):
+    concerns = pipeline.parse_concerns(be, case["review"]); pipeline.tag_severity(be, case["review"], concerns)
+    precs = [pipeline.retrieve(c["query"], k=k, method="hybrid")[0] if c["major"] else [] for c in concerns]
+    return sim_wholepaper_plus(be, case, pipeline._selector_rr(precs, concerns), "")
+
+def _dojo(be, case, with_precs=True, k=3, sim="personas_ac", with_check=True, with_extract=True, with_sev=False):
     """Rebuttal Dojo: concerns -> precedents (concern text only) -> per-concern check against the paper -> review simulation.
     The review-level class is the simulation's own output (the AC's `resolution`); res_rule keeps the rule over the checks for reference.
     Ablations: with_check=False gives the simulation the concern list without verdicts; with_extract=False (implies no check) treats the
@@ -175,10 +181,11 @@ def _dojo(be, case, with_precs=True, k=3, sim="personas_ac", with_check=True, wi
     ms = ms_of(case["paper"])   # load before any paid call
     if with_extract: concerns = pipeline.parse_concerns(be, case["review"])
     else: concerns, with_check = [dict(span="", type="other", query=case["review"][:600])], False
-    precs = [pipeline.retrieve(c["query"], k=k, method="hybrid")[0] for c in concerns] if with_precs else [[] for _ in concerns]
+    if with_sev and with_extract: pipeline.tag_severity(be, case["review"], concerns)
+    precs = [pipeline.retrieve(c["query"], k=k, method="hybrid")[0] if c.get("major", True) else [] for c in concerns] if with_precs else [[] for _ in concerns]
     evs = pipeline.ms_evidence(ms, concerns, k=3 if with_extract else 6, draft=case["reply"])
     checks = diagnose.check(be, case["review"], case["reply"], concerns, evidence=[t for t, _ in evs], precs=precs if with_precs else None) if with_check else None
-    extra = pipeline.sim_extra(concerns, [t for t, _ in evs], checks) if with_extract else \
+    extra = "" if not with_extract and sim == "wpplus" else pipeline.sim_extra(concerns, [t for t, _ in evs], checks) if with_extract else \
         "=== Passages of the paper ===\n" + evs[0][0][:2000]
     flat = pipeline._selector_rr(precs, concerns) if with_precs else []
     out = SIMULATORS[sim](be, case, flat, extra)
@@ -249,6 +256,22 @@ HOLISTIC_NOTE = ("The block below comes from a strict automated checker that wen
                  "evidence only: decide yourself which concerns are major for this reviewer, and remember that reviewers report fully_resolved "
                  "when the major concerns are answered even if minor points are only partly answered.")
 
+def sim_wholepaper_plus(be, case, flat, extra):
+    """The llm_whole_paper prompt, unchanged, with the Dojo outputs appended as one advisory block after the rebuttal."""
+    u = f"=== Paper (text extracted from the PDF) ===\n{txt_of(case['paper'])[:PAPER_MAX]}\n\n"
+    u += f"=== Review ===\n{case['review'][:REVIEW_MAX]}\n\n=== Authors' rebuttal ===\n{case['reply'][:REPLY_MAX]}\n\n"
+    blk = []
+    if extra: blk.append(f"{HOLISTIC_NOTE}\n{extra}")
+    if flat: blk.append("Similar concerns in past reviews and what happened:\n" + "\n".join(
+        f"- {r.get('concern','')[:200]} | reply: {str(r.get('response',''))[:200]} | outcome: {r.get('score_change') or r.get('outcome') or ''}" for r in flat[:6]))
+    if blk: u += "=== Advisory notes from Rebuttal Dojo ===\n" + "\n\n".join(blk) + "\n\n"
+    u += "Return the JSON now."
+    d = parse_json(chat(be, [{"role": "system", "content": DIRECT_SYS.format(paper=", together with the paper itself")}, {"role": "user", "content": u}], max_tokens=200, **JUDGE)) or {}
+    res = d.get("resolution") if d.get("resolution") in RES3 else None
+    try: p = min(100.0, max(0.0, float(d["prob_raised"]))) / 100
+    except Exception: p = None
+    return dict(res=res, prob=p)
+
 def sim_holistic(be, case, flat, extra):
     """One holistic judgement over paper, review and reply; the per-concern verdicts, paper passages and precedents are advisory."""
     u = f"=== Paper (text extracted from the PDF) ===\n{txt_of(case['paper'])[:PAPER_MAX]}\n\n"
@@ -258,14 +281,14 @@ def sim_holistic(be, case, flat, extra):
         u += "=== Similar concerns in past reviews and what happened ===\n" + "\n".join(
             f"- {r.get('concern','')[:200]} | reply: {str(r.get('response',''))[:200]} | outcome: {r.get('score_change') or r.get('outcome') or ''}" for r in flat[:6]) + "\n\n"
     u += "Return the JSON now."
-    d = parse_json(chat(be, [{"role": "system", "content": DIRECT_SYS.format(paper=", together with the paper itself")}, {"role": "user", "content": u}], max_tokens=200)) or {}
+    d = parse_json(chat(be, [{"role": "system", "content": DIRECT_SYS.format(paper=", together with the paper itself")}, {"role": "user", "content": u}], max_tokens=200, **JUDGE)) or {}
     res = d.get("resolution") if d.get("resolution") in RES3 else None
     try:
         p = float(d["prob_raised"]); p = p / 100 if 0 <= p <= 100 else None
     except Exception: p = None
     return dict(res=res, prob=p)
 
-SIMULATORS = {"holistic": sim_holistic, "personas_ac": sim_personas_ac, "single": sim_single, "agentreview": sim_agentreview, "liang": sim_liang}
+SIMULATORS = {"wpplus": sim_wholepaper_plus, "holistic": sim_holistic, "personas_ac": sim_personas_ac, "single": sim_single, "agentreview": sim_agentreview, "liang": sim_liang}
 
 SYSTEMS = {
     "llm_review_reply": lambda be, c: _direct(be, c, False),
@@ -275,12 +298,19 @@ SYSTEMS = {
     "dojo_no_check": lambda be, c: _dojo(be, c, with_check=False),
     "dojo_no_extract": lambda be, c: _dojo(be, c, with_extract=False),
     "dojo_holistic": lambda be, c: _dojo(be, c, sim="holistic"),
+    "wp_a": lambda be, c: _dojo(be, c, sim="wpplus", with_sev=True),                    # + verdicts, major/minor, precedents for major concerns
+    "wp_b": lambda be, c: _dojo(be, c, sim="wpplus", with_sev=True, with_precs=False),  # + verdicts and major/minor, no precedents
+    "wp_c": lambda be, c: _wp_precs_only(be, c),                                        # + precedents only
+    "dojo_holistic_sev": lambda be, c: _dojo(be, c, sim="holistic", with_sev=True),
     # ablations and persuasion controls of the default (holistic) simulator, locked after the dev pilot
     "dojo_holistic_no_check": lambda be, c: _dojo(be, c, sim="holistic", with_check=False),
     "dojo_holistic_no_extract": lambda be, c: _dojo(be, c, sim="holistic", with_extract=False),
     "dojo_holistic_no_precedents": lambda be, c: _dojo(be, c, sim="holistic", with_precs=False),
     "dojo_holistic_no_reply": lambda be, c: _dojo(be, dict(c, reply="(The authors did not respond.)"), sim="holistic"),
     "dojo_holistic_irrelevant_reply": lambda be, c: _dojo(be, dict(c, reply=c.get("other_reply") or ""), sim="holistic"),
+    # published baselines as their authors ran them: paper, review and reply only (no Dojo concerns, checks or precedents)
+    "agentreview": lambda be, c: sim_agentreview(be, c, [], ""),
+    "liang": lambda be, c: sim_liang(be, c, [], ""),
     "dojo_sim_agentreview": lambda be, c: _dojo(be, c, sim="agentreview"),
     "dojo_sim_liang": lambda be, c: _dojo(be, c, sim="liang"),
     "dojo_no_reply": lambda be, c: _dojo(be, dict(c, reply="(The authors did not respond.)")),
@@ -289,10 +319,12 @@ SYSTEMS = {
 
 def split_cases(cases, a):
     """--split test drops the 50 dev pairs used in the pilots (dev_cids.json); --split dev keeps only them."""
-    f = os.path.join(D, "dev_cids.json")
-    if a.split == "all" or not os.path.exists(f): return cases
-    dev = set(json.load(open(f)))
-    return [c for c in cases if (c["cid"] in dev) == (a.split == "dev")]
+    if a.split == "all": return cases
+    dev = set(json.load(open(os.path.join(D, "dev_cids.json"))))
+    f2 = os.path.join(D, "dev2_cids.json"); dev2 = set(json.load(open(f2))) if os.path.exists(f2) else set()
+    if a.split == "dev": return [c for c in cases if c["cid"] in dev]
+    if a.split == "dev2": return [c for c in cases if c["cid"] in dev2]
+    return [c for c in cases if c["cid"] not in dev and c["cid"] not in dev2]
 
 def run(a):
     cases = [json.loads(l) for l in open(os.path.join(D, "cases.jsonl"), encoding="utf-8")]
@@ -309,9 +341,11 @@ def run(a):
                     except Exception: continue
                     if not r.get("err"): done.add(r["cid"])
             todo = [c for c in cases if c["cid"] not in done]
+            k = int(name.split("@s")[1]) if "@s" in name else 0
+            JUDGE.update(sample=k, temperature=0.7 if k else 0.0)
             def one(c):
                 try:
-                    r = SYSTEMS[name](be, c)
+                    r = SYSTEMS[name.split("@")[0]](be, c)
                     if r.get("res") is None and r.get("prob") is None: r["err"] = "no valid output"   # retried on the next run
                 except Exception as e: r = dict(res=None, prob=None, err=repr(e)[:200])
                 return dict(cid=c["cid"], **r)

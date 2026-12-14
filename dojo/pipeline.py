@@ -238,13 +238,28 @@ def ms_evidence(ms, concerns, k=3, max_chars=700, draft=None):
         out.append(((t + "\n\n" + cited_block).strip() if cited_block else t, ev))   # concern passages first: they get the simulation's budget
     return out
 
+SEV_SYS = ("You read a peer review split into numbered concerns. Mark each concern major (it bears on the paper's soundness, novelty or main claims, "
+           "and the reviewer's score depends on it) or minor (presentation, clarity, small additions, typos, suggestions). "
+           "Reply with JSON only: {\"major\": [<numbers of the major concerns>]}.")
+
+def tag_severity(backend, review, concerns):
+    """Adds c["major"] (True / False) to every concern; one call per review. Major concerns get precedents and weigh in the verdict."""
+    lst = "\n".join(f"{i + 1}. {c['query']}" for i, c in enumerate(concerns))
+    d = parse_json(chat(backend, [{"role": "system", "content": SEV_SYS}, {"role": "user", "content": f"Review:\n{review[:12000]}\n\nConcerns:\n{lst}"}], max_tokens=200)) or {}
+    try: major = {int(x) - 1 for x in d.get("major", [])}
+    except Exception: major = set()
+    if not major: major = set(range(len(concerns)))   # unparsable: treat all as major (no concern is dropped)
+    for i, c in enumerate(concerns): c["major"] = i in major
+    return concerns
+
 def sim_extra(concerns, evidence_texts, checks, per_concern=500):
     """Evidence block for the simulated reviewers and the AC: the step-2 verdicts (None: left out, for the ablation) and the paper passages."""
     lines = ["=== Check of the rebuttal against the paper, concern by concern ===" if checks is not None else "=== The reviewer's concerns ==="]
     for i, c in enumerate(concerns):
-        if checks is None: lines.append(f"{i + 1}. {c['query'][:220]}"); continue
+        sev = "" if "major" not in c else ("[major] " if c["major"] else "[minor] ")
+        if checks is None: lines.append(f"{i + 1}. {sev}{c['query'][:220]}"); continue
         st = STATUS_WORD.get((checks[i] if i < len(checks) else {}).get("status"), "not checked")
-        lines.append(f"{i + 1}. [{st}] {c['query'][:220]}")
+        lines.append(f"{i + 1}. {sev}[{st}] {c['query'][:220]}")
     if any(evidence_texts):
         lines.append("\n=== Passages of the paper for these concerns ===")
         for i, t in enumerate(evidence_texts):
