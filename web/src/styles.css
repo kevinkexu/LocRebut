@@ -262,3 +262,42 @@ kbd { font: 500 .6875rem var(--font-sans); border: 1px solid var(--line); border
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 @media (prefers-reduced-transparency: reduce) { .glass, .glass-strong { background: var(--g-strong); } }
+
+/* ---- Dojo rounds (system v2) ---- */
+.pill.x { background: color-mix(in srgb, var(--err) 13%, transparent); color: var(--err); }
+.paper-pill { flex: none; max-width: 15rem; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
+@media (max-width: 640px) { .paper-pill { display: none; } }
+.run-btn { gap: .45rem; height: 2.5rem; padding: 0 1rem 0 1.1rem; font-size: .875rem; font-weight: 600; white-space: nowrap; }
+.run-btn:disabled { background: var(--hov); color: var(--ink2); box-shadow: inset 0 0 0 1px var(--line); cursor: default; }
+.round-tiles { display: flex; gap: .6rem; margin-top: .85rem; overflow-x: auto; padding: 2px 2px 4px; }
+.round-tile { position: relative; flex: 0 0 auto; min-width: 9.5rem; display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; padding: .7rem .9rem; border-radius: 16px; background: var(--g-pill); box-shadow: var(--g-pshadow); text-align: left; transition: background .14s, box-shadow .14s; }
+@media (hover: hover) { .round-tile:hover { background: var(--g-on); } }
+.round-tile.on { background: var(--g-on); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--acc) 60%, transparent), var(--g-pshadow); }
+.round-tile .rt-h { display: flex; align-items: center; gap: .4rem; font-size: .9375rem; font-weight: 650; }
+.round-tile .rt-h .pill { padding: 1px 7px; font-size: .6875rem; }
+.round-tile .rt-a { font-size: .8125rem; color: var(--ink2); }
+.round-tile .rt-p { display: flex; align-items: center; gap: .35rem; font-size: .8125rem; font-weight: 600; color: var(--ink); }
+.round-tile .rt-p .pill { padding: 0 7px; font-size: .6875rem; }
+.round-grid { margin-top: .9rem; border-collapse: separate; border-spacing: 0; font-size: .8125rem; }
+.round-grid th, .round-grid td { padding: .3rem .55rem; text-align: center; }
+.round-grid thead th { font-weight: 600; color: var(--ink3); }
+.round-grid tbody th { text-align: left; font-weight: 550; color: var(--ink2); white-space: nowrap; padding-left: 0; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+.round-grid .on { background: var(--accsoft); }
+.round-grid thead th.on { border-radius: 10px 10px 0 0; color: var(--acc); }
+.round-grid tbody tr:last-child td.on { border-radius: 0 0 10px 10px; }
+.cell { position: relative; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; font-size: .8125rem; font-weight: 700; color: var(--ink3); background: var(--hov); }
+.cell.resolved { color: var(--rz); background: var(--rzbg); }
+.cell.partial { color: var(--kp); background: var(--kpbg); }
+.cell.unresolved { color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); }
+.cell i { position: absolute; top: -4px; right: -5px; display: grid; place-items: center; width: .95rem; height: .95rem; border-radius: 999px; font-style: normal; font-size: .625rem; font-weight: 800; color: #fff; background: var(--err); }
+.round-key .cell i { position: static; }
+.round-key { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .75rem; font-size: .75rem; color: var(--ink3); }
+.round-key > span { display: inline-flex; align-items: center; gap: .35rem; }
+.round-key .cell { width: 1.2rem; height: 1.2rem; font-size: .6875rem; }
+.diag-bar i.partial { background: color-mix(in srgb, var(--kp) 55%, transparent); }
+.diag-bar i.unresolved { background: color-mix(in srgb, var(--err) 30%, transparent); }
+.cell i { background: #e11d48; }
+.round-mem { margin-top: .9rem; padding: .7rem .9rem; border-radius: 14px; background: var(--g-pill); box-shadow: var(--g-pshadow); }
+.clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pill.flip { display: inline-flex; align-items: center; gap: .2rem; padding-left: 4px; padding-right: 4px; }
+.pill.flip .cell { width: 1.15rem; height: 1.15rem; font-size: .625rem; }
