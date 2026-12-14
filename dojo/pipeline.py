@@ -261,7 +261,7 @@ def _year(y):
 def _prev(previous, hist):
     """The round to compare with: the latest earlier round of the history, else a well-formed legacy previous={status, prob}."""
     import simulate as SIM
-    if hist: return dict(status=hist[-1]["status"], prob=hist[-1]["prob"])
+    if hist: return dict(status=hist[-1]["status"], prob=hist[-1]["prob"], mode=hist[-1].get("mode") or "")
     if not isinstance(previous, dict): return {}
     st = previous.get("status"); st = [s for s in st if isinstance(s, str) and s in SIM.STATUS_WORD][:40] if isinstance(st, list) else []
     try: pb = None if previous.get("prob") is None else min(1.0, max(0.0, float(previous["prob"])))
@@ -322,7 +322,7 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
     import simulate as SIM
     hist = SIM.clean_history(history)   # validated before any model call
     prev = _prev(previous, hist)
-    yield dict(type="start", model=label, has_draft=bool(draft.strip()), pipeline={s: cfg[s]["impl"] for s in R.SLOTS}, round=this_round, reused=bool(reused))
+    yield dict(type="start", mode=((simulator or SIM.default()) if manuscript is not None else None), model=label, has_draft=bool(draft.strip()), pipeline={s: cfg[s]["impl"] for s in R.SLOTS}, round=this_round, reused=bool(reused))
     if reused: concerns, precs = reused
     else: concerns = mod("analyst")(review)
     tm["parse"] = time.time() - t0
@@ -356,13 +356,15 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
                    pointers=pointers(manuscript, draft), parser=manuscript.source)
         tm["check"] = time.time() - t2
         rnd = this_round or ((hist[-1]["round"] + 1) if hist else 1)
-        sim = SIM.get(simulator)(backend, review, draft, concerns, flat, checks, [t for t, _ in evs], hist, cfg, this_round=rnd)
-        yield dict(type="panel", panel=sim["panel"])
+        sim = SIM.run(simulator, backend, review, draft, concerns, flat, checks, [t for t, _ in evs], hist, cfg, this_round=rnd,
+                      manuscript=manuscript, precedents=precs)
+        yield dict(type="panel", panel=sim["panel"], mode=sim["mode"], kind=sim["kind"])
         ac = sim["ac"]
-        delta = (ac["prob"] - prev["prob"]) if ac["prob"] is not None and prev.get("prob") is not None else None
-        yield dict(type="ac", prob=ac["prob"], verdict=ac["verdict"], resolution=ac.get("resolution"), delta=delta)
+        same_mode = not prev.get("mode") or prev["mode"] == sim["mode"]   # a change in chance means little across two different judges
+        delta = (ac["prob"] - prev["prob"]) if same_mode and ac["prob"] is not None and prev.get("prob") is not None else None
+        yield dict(type="ac", prob=ac["prob"], verdict=ac["verdict"], resolution=ac.get("resolution"), delta=delta, mode=sim["mode"], kind=sim["kind"])
         tm["total"] = time.time() - t0
-        yield dict(type="done", timings=tm, state=dict(round=rnd, status=[c["status"] for c in checks], prob=ac["prob"], verdict=ac["verdict"],
+        yield dict(type="done", timings=tm, state=dict(round=rnd, mode=sim["mode"], kind=sim["kind"], status=[c["status"] for c in checks], prob=ac["prob"], verdict=ac["verdict"],
                                                        reactions={k: v.get("reaction", "") for k, v in sim["panel"].items()}))
         return
     with ThreadPoolExecutor(3) as ex:

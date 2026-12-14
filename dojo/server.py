@@ -90,13 +90,13 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._authed(): return
         path = self.path.split("?")[0]
-        if path == "/api/config": return self._json(200, dict(examples=EXAMPLES, allow_custom=M.ALLOW_CUSTOM, parser="mineru" if MINERU else "pypdf"))
+        if path == "/api/config": return self._json(200, dict(modes=S.modes(), examples=EXAMPLES, allow_custom=M.ALLOW_CUSTOM, parser="mineru" if MINERU else "pypdf"))
         if path.startswith("/api/sample_ms/"):
             ms = sample_ms(path.rsplit("/", 1)[1])
             return self._json(200, ms_summary("sample:" + path.rsplit("/", 1)[1], ms)) if ms else self._json(404, {"error": "no such sample"})
         if path == "/api/status": return self._json(200, dict(REG.status(own=not self.trusted), need_key=not self.trusted, hosts=M.HOSTS, budget=budget.status() if self.trusted else None))
         if path == "/api/modules":
-            import registry; return self._json(200, dict(registry.describe(), simulators=dict(active=S.DEFAULT, available=S.describe())))
+            import registry; return self._json(200, dict(registry.describe(), simulators=dict(active=S.default(), available=S.describe(), modes=S.modes())))
         if path == "/api/thread":
             uid = (self.path.split("uid=", 1) + [""])[1].split("&")[0]
             try:

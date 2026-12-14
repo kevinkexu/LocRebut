@@ -7,7 +7,7 @@ export type Turn = {
   id: string; review: string; draft: string; hasDraft: boolean; label: string; followUp: boolean
   concerns: any[]; spans: number[][]; precs: any[][]; panel: any; ac: any; rubric: any; evidence: any[][]; checks: any[] | null; flips: any[]; coverage: any; state: any; msTitle: string
   step: number; lat: number; total: number; done: boolean; err: string
-  round: number; reused: boolean; pointers: any[]; parser: string; source: string; vs?: number   // source: 'demo' (written for the demo), 'authors' (the real reply), '' (the user's own)
+  round: number; reused: boolean; pointers: any[]; parser: string; source: string; vs?: number; mode?: string; modeLabel?: string; kind?: string   // kind: 'panel' (reviewers and an area chair) or 'single' (one verdict); source: 'demo' (written for the demo), 'authors' (the real reply), '' (the user's own)
 }
 export const newTurn = (p: Partial<Turn>): Turn => ({ id: '', review: '', draft: '', hasDraft: false, label: '', followUp: false, concerns: [], spans: [], precs: [], panel: null, ac: null, rubric: null, evidence: [], checks: null, flips: [], coverage: null, state: null, msTitle: '', step: 0, lat: 0, total: 0, done: false, err: '', round: 1, reused: false, pointers: [], parser: '', source: '', ...p })
 
@@ -24,17 +24,13 @@ const ptrName = (p: any) => ({ section: 'Section', table: 'Table', figure: 'Figu
 const badPtr = (c: any) => (c?.pointers || []).some((p: any) => p.exists === false)
 
 export const scrollToCard = (id: string) => { const el = document.getElementById(id); if (!el) return; const box = el.closest('.split-scroll'); if (box) box.scrollBy({ top: el.getBoundingClientRect().top - box.getBoundingClientRect().top - 12, behavior: 'smooth' }); else el.scrollIntoView({ block: 'start', behavior: 'smooth' }) }
-const firstSentence = (s: string) => { const m = (s || '').replace(/\s+/g, ' ').trim().match(/^.{20,220}?[.!?](\s|$)/); return (m ? m[0] : shorten(s || '', 200)).trim() }
 
 // The Dojo loop at a glance: one tile per round, and a concern × round grid of the paper check.
 export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string; onPick: (id: string) => void }) {
   const { t: tt } = useI()
   const canon = turns.find(x => x.done && x.concerns.length) || turns[0]   // the first finished round sets the concerns; later rounds reuse them
   const names = concernNames(canon?.concerns || [])
-  const si = turns.findIndex(x => x.id === shown), sx = turns[si]
-  const reacts: string[] = sx?.panel ? Object.values(sx.panel).map((v: any) => v.reaction || '').filter(Boolean) : []
-  const memo = si > 0 ? reacts.find(r => /round\s*\d|since|revis|new(ly)? |now /i.test(r)) || reacts[0] : ''
-  const pv = sx?.panel ? Object.values(sx.panel).filter((v: any) => v.prob != null).map((v: any) => v.prob as number) : []
+  const mixed = new Set(turns.map(x => x.mode || '')).size > 1
   const anyBad = turns.some(x => (x.checks || []).some(badPtr))
   return (
     <div className="glass pane rise rounds">
@@ -44,6 +40,7 @@ export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string;
           const r = x.checks ? x.checks.filter((c: any) => c.status === 'resolved').length : null, p = x.ac?.prob, d = x.ac?.delta
           return <button key={x.id} role="tab" aria-selected={x.id === shown} className={`round-tile ${x.id === shown ? 'on' : ''}`} onClick={() => onPick(x.id)}>
             <span className="rt-h">{tt('roundN', { n: i + 1 })}{i === turns.length - 1 && turns.length > 1 && <span className="pill">{tt('latest')}</span>}</span>
+            {mixed && x.modeLabel && <span className="rt-m">{x.modeLabel}</span>}
             <span className="rt-a">{r == null ? (x.err ? tt('roundFailed') : <span className="spin text-ink3" />) : tt('answeredOf', { r, n: x.checks!.length })}</span>
             <span className="rt-p num" title={tt('raiseTip')}>{p != null ? tt('raisePct', { p: Math.round(p * 100) }) : ' '}{d != null && Math.round(d * 100) !== 0 && <span className={`pill ${d > 0 ? 'r' : 'k'}`}>{(d > 0 ? '+' : '') + Math.round(d * 100) + ' pp'}</span>}</span>
           </button>
@@ -59,10 +56,6 @@ export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string;
         </tr>)}</tbody>
       </table></div>}
       <div className="round-key"><span><span className="cell resolved">✓</span>{tt('badgeAnswered')}</span><span><span className="cell partial">◐</span>{tt('badgePartly')}</span><span><span className="cell unresolved">✕</span>{tt('badgeNot')}</span>{anyBad && <span><span className="cell"><i>!</i></span>{tt('ptrMissingShort')}</span>}</div>
-      {memo && <div className="round-mem">
-        <div className="flex flex-wrap items-center gap-2"><span className="text-[0.8125rem] font-semibold">{tt('memTitle', { n: si })}</span>{pv.length > 0 && <span className={`pill ${pv.some(p => p < 0.5) ? 'k' : 'r'}`}>{tt('stillHold', { h: pv.filter(p => p < 0.5).length, m: pv.length })}</span>}<span className="flex-1" /><button className="linkbtn text-[0.8125rem]" onClick={() => scrollToCard('sim-' + shown)}>{tt('memJump')}</button></div>
-        <p className="mt-1 mb-0 text-[0.875rem] leading-relaxed text-ink2">“{firstSentence(memo)}”</p>
-      </div>}
     </div>
   )
 }
@@ -229,6 +222,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
   const [draftOpen, setDraftOpen] = useState(false)
   const [openQ, setOpenQ] = useState<Record<string, boolean>>({})
   const [panelOpen, setPanelOpen] = useState(true)
+  const [crewOpen, setCrewOpen] = useState(false)   // the panel's reviewers fold under the verdict so the paper check stays near the top
   const [precOpen, setPrecOpen] = useState(t.round <= 1)   // precedents do not change across rounds: folded from Round 2 on
   useEffect(() => { if (t.concerns.length && active >= t.concerns.length) setActive(0) }, [t.concerns.length])
   useEffect(() => {
@@ -245,6 +239,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
     out.push(txt.slice(last)); return out
   }, [t.review, t.spans, active])
 
+  const singleT = t.kind === 'single' || (!!t.panel && !Object.keys(t.panel).length)
   const vals = t.panel ? Object.values(t.panel).filter((x: any) => x.prob != null).map((x: any) => x.prob as number) : []
   const hold = vals.filter(p => p < 0.5).length
   const ps = t.precs[active], c = t.concerns[active]
@@ -266,19 +261,17 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
 
     {top}
 
-    {S.showScore && <Check checks={t.checks} flips={t.flips} evidence={t.evidence} coverage={t.coverage} concerns={t.concerns} names={names} done={t.done} active={active} onPick={i => { setActive(i); setMore(false) }} pointers={t.pointers || []} parser={t.parser || ''} reused={!!t.reused} />}
-
     {S.showPanel && <div id={'sim-' + t.id} className="glass rise">
       <button className="panel-head" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>
-        <span className="h">{tt('panel')}</span>
+        <span className="flex min-w-0 flex-col items-start"><span className="h">{tt('verdict')}</span>{t.modeLabel && <span className="text-[0.75rem] font-normal text-ink3">{t.modeLabel}</span>}</span>
         <span className="flex-1" />
         {t.ac?.prob != null && <span className={`pill ${t.ac.prob < 0.5 ? 'k' : 'r'}`} title={tt('raiseTip')}>{tt('acProb', { p: Math.round(t.ac.prob * 100) })}</span>}{t.ac?.delta != null && <span className={`pill ${t.ac.delta > 0 ? 'r' : t.ac.delta < 0 ? 'k' : ''}`}>{tt('acDelta', { d: (t.ac.delta > 0 ? '+' : '') + Math.round(t.ac.delta * 100), n: t.vs || Math.max(1, t.round - 1) })}</span>}
-        {vals.length ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt('stillHold', { h: hold, m: vals.length })}</span> : !t.done && !t.err && <span className="spin text-ink3" />}
+        {vals.length ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt('stillHold', { h: hold, m: vals.length })}</span> : !t.ac && !t.err && <span className="spin text-ink3" />}
         {chev(panelOpen, 14)}
       </button>
       <Disc open={panelOpen}><div className="px-[1.4rem] pb-4">
-        {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution)}</span>}</div><p className="mt-1 mb-0 text-[0.9375rem] leading-relaxed">{t.ac.verdict}</p></div>}
-        {t.panel ? Object.entries(t.panel).map(([k, v]: any) => {
+        {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{singleT ? null : tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution) === 'res_' + t.ac.resolution ? t.ac.resolution : tt('res_' + t.ac.resolution)}</span>}</div><p className="mt-1 mb-0 text-[0.9375rem] leading-relaxed">{t.ac.verdict}</p></div>}
+        {singleT ? (!t.ac && !t.err ? <Sk n={2} /> : null) : t.panel && Object.keys(t.panel).length && !crewOpen ? <div className="border-t border-line pt-2.5"><button className="linkbtn text-[0.8125rem]" onClick={() => setCrewOpen(true)}>{tt('showCrew', { n: Object.keys(t.panel).length })}{chev(false)}</button></div> : t.panel ? Object.entries(t.panel).map(([k, v]: any) => {
           const full = v.reaction || '', short = shorten(full, 320), can = short !== full.trim(), op = !!openQ[k]
           return <div key={k} className="border-t border-line py-3">
             <div className="flex items-center gap-2"><span className="text-[0.8125rem] font-semibold">{tt(k) === k ? k : tt(k)}</span><span className={`pill ${v.prob == null ? '' : v.prob < 0.5 ? 'k' : 'r'}`}>{v.prob == null ? tt('na') : v.prob < 0.5 ? tt('holds') : tt('softens')}</span></div>
@@ -287,6 +280,8 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
         }) : <Sk n={2} />}
       </div></Disc>
     </div>}
+
+    {S.showScore && <Check checks={t.checks} flips={t.flips} evidence={t.evidence} coverage={t.coverage} concerns={t.concerns} names={names} done={t.done} active={active} onPick={i => { setActive(i); setMore(false) }} pointers={t.pointers || []} parser={t.parser || ''} reused={!!t.reused} />}
 
     <div className="glass pane rise !pb-3">
       <button className="panel-head !px-0 !py-0" aria-expanded={precOpen} onClick={() => setPrecOpen(!precOpen)}><span className="h">{tt('precedents')}</span><span className="flex-1" />{!precOpen && t.reused && <span className="text-[0.8125rem] text-ink3">{tt('precSame')}</span>}{chev(precOpen, 14)}</button>

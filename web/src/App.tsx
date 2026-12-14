@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Lens } from './Lens'
 import { Ctx, loadSettings, tr, type Settings } from './i18n'
 import { ModelPicker, type Sel } from './ModelPicker'
+import { ModePicker, modeLabel } from './ModePicker'
 import { Rounds, TurnView, newTurn, type Turn } from './Results'
 import { SettingsModal } from './Settings'
 import { RowMenu } from './RowMenu'
@@ -38,6 +39,11 @@ export default function App() {
   const [status, setStatus] = useState<any>(null)
   const [sel, setSel] = useState<Sel>({ id: '', spec: null, label: '…' })
   const [pickOpen, setPickOpen] = useState(false)
+  const [modeOpen, setModeOpen] = useState(false)
+  const [modeSaved, setModeSaved] = useState<string>(() => LS.get('rd.mode') || '')
+  const modes = cfg?.modes || []
+  const mode = (modes.find((m: any) => m.name === modeSaved) || modes.find((m: any) => m.default) || modes[0])?.name || ''
+  const pickMode = (n: string) => { setModeSaved(n); LS.set('rd.mode', n) }
   const [pickConnect, setPickConnect] = useState(false)
   const [ownKey, setOwnKey] = useState(loadKey)
   const [keyOpen, setKeyOpen] = useState(false)
@@ -129,7 +135,7 @@ export default function App() {
   const latest = turns[turns.length - 1] || null
   useEffect(() => { if (latest) setInput(latest.draft) }, [cur]) // eslint-disable-line react-hooks/exhaustive-deps
   const nextRound = followUp ? turns.length + 1 : 1
-  const unchanged = followUp && !!latest && input.trim() === latest.draft.trim()
+  const unchanged = followUp && !!latest && input.trim() === latest.draft.trim() && (!latest.mode || !mode || latest.mode === mode)   // a new judge on the same reply is a new round too
 
   const patchTurn = (cid: string, tid: string, p: Partial<Turn>) => setChats(cs => cs.map(c => c.id !== cid ? c : { ...c, turns: c.turns.map(x => x.id !== tid ? x : { ...x, ...p }) }))
 
@@ -147,7 +153,7 @@ export default function App() {
     const at0 = retry ? list0.findIndex(x => x.id === retry.turn.id) : list0.length
     if (retry && at0 !== list0.length - 1) return   // only the latest round can be retried: later rounds were built on the earlier ones
     const source = ex && dr === ex.draft?.trim() ? 'demo' : ex && dr === ex.revision?.trim() ? 'authors' : ''
-    const turn = retry ? { ...retry.turn, err: '', done: false, step: 0 } : newTurn({ id: uid(), review, draft: dr, hasDraft: true, label: sel.label, followUp: fu, msTitle: m.title, round: at0 + 1, source, vs: 0 })
+    const turn = retry ? { ...retry.turn, err: '', done: false, step: 0 } : newTurn({ id: uid(), review, draft: dr, hasDraft: true, label: sel.label, followUp: fu, msTitle: m.title, round: at0 + 1, source, vs: 0, mode, modeLabel: modeLabel(modes, mode) })
     if (retry) patchTurn(cid, turn.id, { err: '', done: false, step: 0 })
     else setChats(cs => cs.some(c => c.id === cid) ? cs.map(c => c.id === cid ? { ...c, ts: Date.now(), turns: [...c.turns, turn] } : c) : [{ id: cid, title: ex?.title || firstWords(review), named: !!ex?.title, ts: Date.now(), turns: [turn], ms: m!, ex }, ...cs])
     if (!retry && !fu && !ex?.title) { backfilled.current = true; askTitle(spec, review, S.lang).then(ti => name(cid, ti)) }
@@ -160,12 +166,12 @@ export default function App() {
     const previous = earlier.length ? earlier[earlier.length - 1].state : null   // the state of the round this one revises
     // the Dojo loop: the simulated reviewers read the earlier rounds; a later round reuses Round 1's concerns and precedents
     // the server reads the last three rounds, cut to these lengths
-    const history = earlier.slice(-3).map(x => ({ round: x.round, reply: x.draft.slice(0, 1500), status: x.state.status, prob: x.state.prob, verdict: String(x.state.verdict ?? x.ac?.verdict ?? '').slice(0, 400), reactions: Object.fromEntries(Object.entries(x.state.reactions ?? Object.fromEntries(Object.entries(x.panel || {}).map(([k, v]: any) => [k, v.reaction || '']))).map(([k, v]: any) => [k, String(v).slice(0, 300)])) }))
+    const history = earlier.slice(-3).map(x => ({ round: x.round, reply: x.draft.slice(0, 1500), status: x.state.status, prob: x.state.prob, verdict: String(x.state.verdict ?? x.ac?.verdict ?? '').slice(0, 400), mode: x.state.mode || x.mode || '', reactions: Object.fromEntries(Object.entries(x.state.reactions ?? Object.fromEntries(Object.entries(x.panel || {}).map(([k, v]: any) => [k, v.reaction || '']))).map(([k, v]: any) => [k, String(v).slice(0, 300)])) }))
     up({ vs })
     const first = list0.slice(0, at0).find(x => x.done && x.concerns.length && x.precs.length === x.concerns.length)   // the first round that finished sets the concerns
     const reuse = at0 > 0 && first?.done && first.concerns.length && first.precs.length === first.concerns.length ? { concerns: first.concerns.map((c: any) => ({ span: c.span, type: c.type, query: c.query })), precs: first.precs } : null
     try {
-      const resp = await fetch('/api/run', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: spec, review, draft: dr, manuscript_id: m.manuscript_id, previous, history, reuse, round: at0 + 1 }) })
+      const resp = await fetch('/api/run', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: spec, review, draft: dr, manuscript_id: m.manuscript_id, previous, history, reuse, round: at0 + 1, simulator: (retry ? retry.turn.mode : mode) || undefined }) })
       if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || 'HTTP ' + resp.status)
       const rd = resp.body!.getReader(), dec = new TextDecoder(); let buf = ''
       for (;;) {
@@ -174,12 +180,12 @@ export default function App() {
         while ((i = buf.indexOf('\n')) >= 0) {
           const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue
           const ev = JSON.parse(line)
-          if (ev.type === 'start') up({ reused: !!ev.reused })
+          if (ev.type === 'start') up({ reused: !!ev.reused, ...(ev.mode ? { mode: ev.mode, modeLabel: modeLabel(modes, ev.mode) } : {}) })
           else if (ev.type === 'concerns') { up({ concerns: ev.concerns, spans: ev.spans, step: 1 }) }
           else if (ev.type === 'precedents') up({ precs: ev.items, lat: ev.latency_ms, step: 2 })
           else if (ev.type === 'evidence') up({ evidence: ev.items, step: 3 })
           else if (ev.type === 'checks') up({ checks: ev.checks, flips: ev.flips || [], coverage: ev.coverage, pointers: ev.pointers || [], parser: ev.parser || '', step: 4 })
-          else if (ev.type === 'panel') up({ panel: ev.panel })
+          else if (ev.type === 'panel') up({ panel: ev.panel, kind: ev.kind || '' })
           else if (ev.type === 'ac') up({ ac: ev })
           else if (ev.type === 'done') { fin = true; up({ step: 5, done: true, total: ev.timings?.total || 0, state: ev.state || null }) }
           else if (ev.type === 'error') throw new Error(ev.message)
@@ -188,7 +194,7 @@ export default function App() {
       if (!fin) throw new Error('The run ended early.')
     } catch (e: any) { up({ err: e.name === 'AbortError' ? t('stopped') : t('failed', { e: e.message || String(e) }) }) }
     setBusy(false); abort.current = null
-  }, [busy, sel, spec, keyed, ownKey, followUp, chat, chats, turns, input, draft, exSel, t])
+  }, [busy, sel, spec, keyed, ownKey, followUp, chat, chats, turns, input, draft, exSel, t, mode, modes])
 
   const newChat = useCallback(() => { if (busy) abort.current?.abort(); setCur(null); setMs(null); setExSel(null); setMsErr(''); const b = LS.get('rd.box') || {}; setInput(b.input || ''); setDraft(b.draft || ''); if (window.innerWidth < 768) setSide(false); setTimeout(() => taRef.current?.focus(), 50) }, [busy])
   const del = (id: string) => { if (id === cur) newChat(); setChats(cs => cs.filter(c => c.id !== id)) }
@@ -196,7 +202,7 @@ export default function App() {
   const chatMd = (c: Chat) => `# ${c.title}\n\n` + c.turns.map(x => {
     const L = [(x.followUp ? '' : `## ${t('reviewLabel')}\n\n${x.review}\n\n`) + `## ${t('roundReply', { n: x.round || 1 })}${x.source ? ' (' + t('src_' + x.source) + ')' : ''}\n\n${x.draft}`]
     if (x.checks) L.push(`**${t('diag')}**\n\n` + x.checks.map((c: any) => `- ${x.concerns[c.concern]?.query || c.concern}: ${t('badge' + ({ resolved: 'Answered', partial: 'Partly', unresolved: 'Not' } as any)[c.status])}`).join('\n'))
-    if (x.ac?.verdict) L.push(`**${t('panel')}:** ${x.ac.verdict}`)
+    if (x.ac?.verdict) L.push(`**${t('verdict')}${x.modeLabel ? ' (' + x.modeLabel + ')' : ''}:** ${x.ac.verdict}`)
     return L.join('\n\n')
   }).join('\n\n---\n\n')
   const slug = (s: string) => s.replace(/[^\w一-鿿-]+/g, '_').slice(0, 40)
@@ -250,6 +256,7 @@ export default function App() {
     : <button className="pri run-btn" disabled={!canSend} title={!busy && unchanged ? t('editToRun', { n: nextRound }) : undefined} onClick={() => run()}>{t('runRound', { n: nextRound })}</button>
   const modelBtn = <>
     {keyed && <button className="chip" onClick={() => setKeyOpen(true)}><span className={`size-1.5 shrink-0 rounded-full ${ownKey ? 'bg-rz' : 'ring-[1.5px] ring-ink3 ring-inset'}`} />{t('apiKey')}</button>}
+    <ModePicker modes={modes} value={mode} onChange={pickMode} open={modeOpen} setOpen={setModeOpen} />
     <ModelPicker status={status} sel={sel} setSel={setSel} open={pickOpen} setOpen={o => { setPickOpen(o); if (!o) setPickConnect(false) }} openConnect={pickConnect} />
   </>
   // wide empty state: the review and the draft side by side, the same places they keep after sending
