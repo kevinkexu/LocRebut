@@ -176,10 +176,10 @@ def _selector_rr(precs, concerns, **p):
     return flat[:max(6, min(10, len(concerns) + 3))]
 
 @R.register("panel", "personas", "Three role-played reviewers (skeptic, pragmatist, big-picture), one LLM call each, shown the selected precedents.")
-def _panel_personas(backend, row, setting, flat, personas=None, **p):
+def _panel_personas(backend, row, setting, flat, personas=None, extra="", **p):
     names = list(personas or PERSONAS)
     with ThreadPoolExecutor(len(names)) as ex:
-        texts = list(ex.map(lambda q: chat(backend, reviewer_messages(row, setting, flat, True, persona=q), max_tokens=300), names))
+        texts = list(ex.map(lambda q: chat(backend, reviewer_messages(row, setting, flat, True, persona=q, extra=extra), max_tokens=300), names))
     panel = {}
     for q, tx in zip(names, texts):
         d = parse_json(tx) or {}
@@ -187,14 +187,15 @@ def _panel_personas(backend, row, setting, flat, personas=None, **p):
     return dict(panel=panel, texts=dict(zip(names, texts)))
 
 @R.register("area_chair", "llm_chair", "One LLM call reads the panel and the precedents and gives a probability and a verdict; without a draft, the mean of the panel.")
-def _chair_llm(backend, row, setting, flat, pan, **p):
+def _chair_llm(backend, row, setting, flat, pan, extra="", **p):
     panel, texts = pan["panel"], pan["texts"]
     ok = bool(panel) and all(v["prob"] is not None for v in panel.values())
-    ac_text = chat(backend, ac_messages(row, texts, flat, True), max_tokens=400) if ok and setting == "B" else None
+    ac_text = chat(backend, ac_messages(row, texts, flat, True, extra=extra), max_tokens=400) if ok and setting == "B" else None
     ac = parse_json(ac_text) if ac_text else None
     if ac and ac.get("prob_raised") is not None: pr = min(100.0, max(0.0, float(ac["prob_raised"]))) / 100
     else: pr = (sum(v["prob"] for v in panel.values()) / len(panel)) if ok else None
-    return dict(prob=pr, verdict=(ac or {}).get("verdict", ""))
+    res = (ac or {}).get("resolution")
+    return dict(prob=pr, verdict=(ac or {}).get("verdict", ""), resolution=res if res in ("fully_resolved", "partially_resolved", "partially_resolved_or_unresolved") else None)
 
 @R.register("coach", "llm_gaps", "One LLM call lists what the draft leaves open, with the precedents that closed it. Never writes reply text.")
 def _coach_gaps(backend, review, draft, concerns, precs, status=None, **p): return coach(backend, review, draft, concerns, precs, status)
@@ -210,8 +211,33 @@ def _outlook_diag(backend, review, draft, concerns=None, precs=None, previous=No
     import diagnose; return diagnose.diagnostic(backend, review, draft, concerns or [], precs or [], previous)
 
 
-def stream(backend, label, review, draft, k=None, cfg=None, previous=None):
+STATUS_WORD = {"resolved": "answered", "partial": "partly answered", "unresolved": "not answered"}
+
+def ms_evidence(ms, concerns, k=3, max_chars=700):
+    """Per concern: the k passages of the manuscript that match it best, as one text block each (with page and anchors)."""
+    out = []
+    for c in concerns:
+        ev = ms.evidence(c["query"], k=k, max_chars=max_chars) if ms is not None else []
+        out.append(("\n\n".join(f"[p.{e['page']}{' ' + ', '.join(e['anchors']) if e['anchors'] else ''} | {e['section'][:60]}]\n{e['text']}" for e in ev), ev))
+    return out
+
+def sim_extra(concerns, evidence_texts, checks, per_concern=500):
+    """Evidence block for the simulated reviewers and the AC: the step-2 verdicts (None: left out, for the ablation) and the paper passages."""
+    lines = ["=== Check of the rebuttal against the paper, concern by concern ===" if checks is not None else "=== The reviewer's concerns ==="]
+    for i, c in enumerate(concerns):
+        if checks is None: lines.append(f"{i + 1}. {c['query'][:220]}"); continue
+        st = STATUS_WORD.get((checks[i] if i < len(checks) else {}).get("status"), "not checked")
+        lines.append(f"{i + 1}. [{st}] {c['query'][:220]}")
+    if any(evidence_texts):
+        lines.append("\n=== Passages of the paper for these concerns ===")
+        for i, t in enumerate(evidence_texts):
+            if t: lines.append(f"Concern {i + 1}:\n{t[:per_concern]}")
+    return "\n".join(lines)
+
+def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manuscript=None):
     """The pipeline as a chain of replaceable modules (registry.py); yields one event per stage so the web UI can fill in progressively."""
+    # With a manuscript (Manuscript object, parsed once per upload): step 2 checks every concern against the paper passages and the
+    # precedents of that concern, and step 3 (panel + area chair) reads those verdicts and passages. Retrieval never uses the paper.
     import time
     cfg = cfg or R.config()
     if k is not None: cfg["retriever"]["k"] = k
@@ -234,6 +260,25 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None):
     flat = mod("selector")(precs, concerns)
     row = dict(review_text=review, author_response=draft.strip()); setting = "B" if draft.strip() else "A"
     t2 = time.time()
+    if manuscript is not None:
+        import diagnose
+        evs = ms_evidence(manuscript, concerns)
+        yield dict(type="evidence", items=[[dict(page=e["page"], section=e["section"], anchors=e["anchors"], kind=e["kind"], text=e["text"][:400]) for e in ev] for _, ev in evs])
+        checks = diagnose.check(backend, review, draft, concerns, evidence=[t for t, _ in evs], precs=precs) if setting == "B" else []
+        prev = (previous or {}) if isinstance(previous, dict) else {}
+        flips = [dict(concern=i, before=prev["status"][i], after=c["status"]) for i, c in enumerate(checks)
+                 if i < len(prev.get("status", [])) and prev["status"][i] != c["status"]]
+        yield dict(type="checks", checks=checks, coverage=diagnose.coverage(checks) if checks else None, flips=flips)
+        tm["check"] = time.time() - t2
+        extra = sim_extra(concerns, [t for t, _ in evs], checks)
+        fn, p, bk = R.get("panel", cfg); pan = fn(bk or backend, row, setting, flat, extra=extra, **p)
+        yield dict(type="panel", panel=pan["panel"])
+        fn, p, bk = R.get("area_chair", cfg); ac = fn(bk or backend, row, setting, flat, pan, extra=extra, **p)
+        delta = (ac["prob"] - prev["prob"]) if ac["prob"] is not None and prev.get("prob") is not None else None
+        yield dict(type="ac", prob=ac["prob"], verdict=ac["verdict"], resolution=ac.get("resolution"), delta=delta)
+        tm["total"] = time.time() - t0
+        yield dict(type="done", timings=tm, state=dict(status=[c["status"] for c in checks], prob=ac["prob"]))
+        return
     with ThreadPoolExecutor(3) as ex:
         rb = ex.submit(mod("outlook"), review, draft, concerns, precs) if setting == "B" else None
         def coach_after_check():

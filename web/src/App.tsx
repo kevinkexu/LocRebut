@@ -9,7 +9,8 @@ import { RowMenu } from './RowMenu'
 import { KeyModal, loadKey, saveKey } from './KeyModal'
 import { Icon, LS, Logo, post, uid } from './ui'
 
-type Chat = { id: string; title: string; ts: number; turns: Turn[]; named?: boolean }
+type Ms = { manuscript_id: string; title: string; parser: string; chunks: number; anchors?: Record<string, number>; outline?: string[]; name?: string }
+type Chat = { id: string; title: string; ts: number; turns: Turn[]; named?: boolean; ms?: Ms }
 
 // placeholder until the model names the chat: the first words of the review
 const firstWords = (review: string) => { const s = review.replace(/\s+/g, ' ').trim(); return s.length > 36 ? s.slice(0, 34).trim() + '…' : s || 'New chat' }
@@ -43,7 +44,10 @@ export default function App() {
   const box = LS.get('rd.box') || {}
   const [input, setInput] = useState<string>(box.input || '')
   const [draft, setDraft] = useState<string>(box.draft || '')
-  const [draftOpen, setDraftOpen] = useState(!!box.draft)
+  const [ms, setMs] = useState<Ms | null>(null)
+  const [msBusy, setMsBusy] = useState(false)
+  const [msErr, setMsErr] = useState('')
+  const pdfRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [side, setSide] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768)
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -62,6 +66,20 @@ export default function App() {
   const abort = useRef<AbortController | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
+  const uploadPdf = async (f: File) => {
+    setMsBusy(true); setMsErr(''); setMs(null)
+    try {
+      const j = await (await fetch('/api/manuscript', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: f })).json()
+      if (j.error) throw new Error(j.error)
+      setMs({ ...j, name: f.name })
+    } catch (e: any) { setMsErr(t('msFail', { e: e.message || String(e) })) }
+    setMsBusy(false)
+  }
+  const useSample = async (id: string) => {
+    setMsBusy(true); setMsErr('')
+    try { const j = await (await fetch('/api/sample_ms/' + encodeURIComponent(id))).json(); if (j.error) throw new Error(j.error); setMs(j) } catch (e: any) { setMsErr(t('msFail', { e: e.message || String(e) })) }
+    setMsBusy(false)
+  }
 
   // theme, size, language
   useEffect(() => {
@@ -112,23 +130,23 @@ export default function App() {
     if (busy) return
     if (!sel.spec) { setPickOpen(true); return }
     if (keyed && !ownKey) { setKeyOpen(true); return }
-    let cid: string, review: string, dr: string, fu: boolean
-    if (retry) { cid = retry.cid; review = retry.turn.review; dr = retry.turn.draft; fu = retry.turn.followUp }
-    else if (followUp) { cid = chat!.id; review = turns[0].review; dr = input.trim(); fu = true }
-    else { review = input.trim(); dr = draft.trim(); fu = false; cid = uid() }
-    if (!review || (fu && !dr)) return
-    const turn = retry ? { ...retry.turn, err: '', done: false, step: 0 } : newTurn({ id: uid(), review, draft: dr, hasDraft: !!dr, label: sel.label, followUp: fu })
+    let cid: string, review: string, dr: string, fu: boolean, m: Ms | null | undefined
+    if (retry) { cid = retry.cid; review = retry.turn.review; dr = retry.turn.draft; fu = retry.turn.followUp; m = chats.find(c => c.id === cid)?.ms }
+    else if (followUp) { cid = chat!.id; review = turns[0].review; dr = input.trim(); fu = true; m = chat!.ms }
+    else { review = input.trim(); dr = draft.trim(); fu = false; cid = uid(); m = ms }
+    if (!review || !dr || !m) return
+    const turn = retry ? { ...retry.turn, err: '', done: false, step: 0 } : newTurn({ id: uid(), review, draft: dr, hasDraft: true, label: sel.label, followUp: fu, msTitle: m.title })
     if (retry) patchTurn(cid, turn.id, { err: '', done: false, step: 0 })
-    else setChats(cs => cs.some(c => c.id === cid) ? cs.map(c => c.id === cid ? { ...c, ts: Date.now(), turns: [...c.turns, turn] } : c) : [{ id: cid, title: firstWords(review), ts: Date.now(), turns: [turn] }, ...cs])
+    else setChats(cs => cs.some(c => c.id === cid) ? cs.map(c => c.id === cid ? { ...c, ts: Date.now(), turns: [...c.turns, turn] } : c) : [{ id: cid, title: firstWords(review), ts: Date.now(), turns: [turn], ms: m! }, ...cs])
     if (!retry && !fu) { backfilled.current = true; askTitle(spec, review, S.lang).then(ti => name(cid, ti)) }
-    setCur(cid); setPick(null); setInput(wide ? dr : ''); setDraft(''); setDraftOpen(false); setBusy(true); LS.set('rd.box', {})
+    setCur(cid); setPick(null); setInput(wide ? dr : ''); setDraft(''); setMs(null); setBusy(true); LS.set('rd.box', {})
     setTimeout(() => document.getElementById('turn-' + turn.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80)
     const up = (p: Partial<Turn>) => patchTurn(cid, turn.id, p)
     const ac = new AbortController(); abort.current = ac; let fin = false
     const list = chats.find(c => c.id === cid)?.turns || [], at = list.findIndex(x => x.id === turn.id)
-    const previous = [...(at >= 0 ? list.slice(0, at) : list)].reverse().find(x => x.draft)?.draft   // the draft this one revises
+    const previous = [...(at >= 0 ? list.slice(0, at) : list)].reverse().find(x => x.state)?.state ?? null   // the state of the round this one revises
     try {
-      const resp = await fetch('/api/run', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: spec, review, draft: dr, previous }) })
+      const resp = await fetch('/api/run', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: spec, review, draft: dr, manuscript_id: m.manuscript_id, previous }) })
       if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || 'HTTP ' + resp.status)
       const rd = resp.body!.getReader(), dec = new TextDecoder(); let buf = ''
       for (;;) {
@@ -139,12 +157,11 @@ export default function App() {
           const ev = JSON.parse(line)
           if (ev.type === 'concerns') { up({ concerns: ev.concerns, spans: ev.spans, step: 1 }) }
           else if (ev.type === 'precedents') up({ precs: ev.items, lat: ev.latency_ms, step: 2 })
-          else if (ev.type === 'panel') up({ panel: ev.panel, step: 3 })
+          else if (ev.type === 'evidence') up({ evidence: ev.items, step: 3 })
+          else if (ev.type === 'checks') up({ checks: ev.checks, flips: ev.flips || [], coverage: ev.coverage, step: 4 })
+          else if (ev.type === 'panel') up({ panel: ev.panel })
           else if (ev.type === 'ac') up({ ac: ev })
-          else if (ev.type === 'rubric') up({ rubric: ev })
-          else if (ev.type === 'diagnostic') up({ diag: ev })
-          else if (ev.type === 'gaps') up({ gaps: ev.gaps })
-          else if (ev.type === 'done') { fin = true; up({ step: 4, done: true, total: ev.timings.total }) }
+          else if (ev.type === 'done') { fin = true; up({ step: 5, done: true, total: ev.timings?.total || 0, state: ev.state || null }) }
           else if (ev.type === 'error') throw new Error(ev.message)
         }
       }
@@ -153,14 +170,12 @@ export default function App() {
     setBusy(false); abort.current = null
   }, [busy, sel, spec, keyed, ownKey, followUp, chat, chats, turns, input, draft, t])
 
-  const newChat = useCallback(() => { if (busy) abort.current?.abort(); setCur(null); const b = LS.get('rd.box') || {}; setInput(b.input || ''); setDraft(b.draft || ''); setDraftOpen(!!b.draft); if (window.innerWidth < 768) setSide(false); setTimeout(() => taRef.current?.focus(), 50) }, [busy])
+  const newChat = useCallback(() => { if (busy) abort.current?.abort(); setCur(null); setMs(null); setMsErr(''); const b = LS.get('rd.box') || {}; setInput(b.input || ''); setDraft(b.draft || ''); if (window.innerWidth < 768) setSide(false); setTimeout(() => taRef.current?.focus(), 50) }, [busy])
   const del = (id: string) => { if (id === cur) newChat(); setChats(cs => cs.filter(c => c.id !== id)) }
 
   const chatMd = (c: Chat) => `# ${c.title}\n\n` + c.turns.map(x => {
     const L = [x.followUp ? `## ${t('revisedDraft')}\n\n${x.draft}` : `## ${t('reviewLabel')}\n\n${x.review}` + (x.draft ? `\n\n## ${t('draftReply')}\n\n${x.draft}` : '')]
-    if (x.rubric) L.push(`**${t('score')}:** ${Math.round(x.rubric.prob * 100)}%`)
-    if (x.diag) L.push(`**${t('diag')}**\n\n` + x.diag.checks.map((c: any) => `- ${x.diag.concerns[c.concern]}: ${t('st_' + c.status)}`).join('\n'))
-    if (x.gaps?.length) L.push(x.gaps.map((g: any, i: number) => `${i + 1}. ${g.gap}`).join('\n'))
+    if (x.checks) L.push(`**${t('diag')}**\n\n` + x.checks.map((c: any) => `- ${x.concerns[c.concern]?.query || c.concern}: ${t('badge' + ({ resolved: 'Answered', partial: 'Partly', unresolved: 'Not' } as any)[c.status])}`).join('\n'))
     if (x.ac?.verdict) L.push(`**${t('panel')}:** ${x.ac.verdict}`)
     return L.join('\n\n')
   }).join('\n\n---\n\n')
@@ -183,7 +198,18 @@ export default function App() {
     if (S.sendKey === 'enter' ? !e.shiftKey : mod) { e.preventDefault(); run() }
   }
   const readFile = async (f: File) => { if (!/\.(txt|md|text)$/i.test(f.name) && !f.type.startsWith('text/')) return; const txt = await f.text(); setInput(txt.slice(0, 20000)); taRef.current?.focus() }
-  const canSend = !!input.trim() && !busy
+  const haveMs = followUp ? !!chat?.ms : !!ms
+  const missing = followUp ? (input.trim() ? [] : [t('needDraft')]) : [...(input.trim() ? [] : [t('needReview')]), ...(draft.trim() ? [] : [t('needDraft')]), ...(haveMs ? [] : [t('needPaper')])]
+  const canSend = !missing.length && !busy && !msBusy
+  const missNote = !busy && missing.length > 0 && (followUp || input || draft || ms) ? <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-ink3">{t('missing', { x: missing.join(', ') })}</span> : <span className="flex-1" />
+  const msInfo = (m: Ms | null) => m ? <span className="min-w-0 text-[0.8125rem] leading-snug text-ink2"><b className="font-semibold">{m.title || m.name}</b> · {t(m.parser === 'mineru' ? 'parsedMineru' : 'parsedPypdf')} · {t('msCounts', { n: m.chunks })}{m.anchors && Object.keys(m.anchors).length > 0 ? ' · ' + Object.entries(m.anchors).map(([k, v]) => `${v} ${k}`).join(', ') : ''}</span> : null
+  const pdfPicker = <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <input ref={pdfRef} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) uploadPdf(f); e.target.value = '' }} />
+    <button className={`chip ${ms ? 'on' : ''}`} disabled={msBusy} onClick={() => pdfRef.current?.click()}>{msBusy ? <span className="spin" /> : <Icon n="plus" s={15} />}{msBusy ? t('parsing') : ms ? t('msRemove') : t('paperPdf')}</button>
+    {!ms && !msBusy && !msErr && <span className="text-[0.8125rem] text-ink3">{t('paperHint')}</span>}
+    {msErr && <span className="text-[0.8125rem] text-err">{msErr}</span>}
+    {msInfo(ms)}
+  </div>
   const q = query.trim().toLowerCase()
   const groups = useMemo(() => {
     const g: Record<string, Chat[]> = {}; [...chats].sort((a, b) => b.ts - a.ts).filter(c => !q || c.title.toLowerCase().includes(q) || c.turns[0]?.review.toLowerCase().includes(q)).forEach(c => (g[groupOf(c.ts)] = g[groupOf(c.ts)] || []).push(c))
@@ -204,27 +230,29 @@ export default function App() {
         <label><span className="lbl">{t('reviewLabel')}</span><textarea ref={taRef} autoFocus className="fld scroll" value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKey} placeholder={t('phReview')} spellCheck={false} /></label>
         <label><span className="lbl">{t('draftReply')}</span><textarea className="fld scroll" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} /></label>
       </div>
-      <div className="mt-2 flex items-center justify-end gap-2">{modelBtn}{sendBtn}</div>
+      <div className="mt-2 border-t border-line pt-2">{pdfPicker}</div>
+      <div className="mt-2 flex items-center justify-end gap-2">{missNote}{modelBtn}{sendBtn}</div>
     </Lens>
   )
   const editor = shown && (
     <Lens className="composer split-editor !rounded-[1.5rem] p-3" bezel={22} blur={16}>
       <div className="h px-2 pt-1 pb-1.5">{t('draftReply')}</div>
       <textarea ref={taRef} className="fld scroll min-h-0 flex-1" value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} aria-label={t('draftReply')} />
-      <div className="mt-1.5 flex items-center justify-end gap-2">{modelBtn}{sendBtn}</div>
+      {chat?.ms && <div className="px-2 pb-1">{msInfo(chat.ms)}</div>}
+      <div className="mt-1.5 flex items-center justify-end gap-2">{missNote}{modelBtn}{sendBtn}</div>
     </Lens>
   )
   const composer = (
     <Lens className="composer rise w-full !rounded-[1.75rem] p-3" bezel={28} blur={16}>
       <AutoTA tref={taRef} maxH={19} autoFocus className="fld" rows={followUp ? 1 : 3} value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKey}
         placeholder={followUp ? t('phFollow') : t('phReview')} spellCheck={false} aria-label={followUp ? t('revisedDraft') : t('reviewLabel')} />
-      {!followUp && draftOpen && <div className="rise mt-2 border-t border-line pt-2">
+      {!followUp && <div className="rise mt-2 border-t border-line pt-2">
         <div className="lbl mb-1 px-2">{t('draftReply')}</div>
         <AutoTA maxH={13} className="fld" rows={2} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} />
       </div>}
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
-        {!followUp && <button className={`chip ${draftOpen ? 'on' : ''}`} onClick={() => setDraftOpen(!draftOpen)} aria-pressed={draftOpen}><Icon n="plus" s={15} />{t('draftReply')}</button>}
-        <span className="flex-1" />
+        {!followUp ? pdfPicker : chat?.ms && msInfo(chat.ms)}
+        {missNote}
         {modelBtn}
         {sendBtn}
       </div>
@@ -281,7 +309,7 @@ export default function App() {
                 <h1 className="mt-0 mb-7 text-center text-[clamp(1.75rem,3vw,2.25rem)] leading-tight font-semibold tracking-tight text-balance">{t('greeting')}</h1>
                 {wide ? pair : composer}
                 {cfg?.examples?.length > 0 && <div className="mt-5 flex flex-wrap justify-center gap-2">{cfg.examples.map((e: any) => (
-                  <button key={e.name} className="chip" onClick={() => { setInput(e.review); setDraft(e.draft || ''); setDraftOpen(!!e.draft); setTimeout(() => taRef.current?.focus(), 30) }}>{t('ex:' + e.name) === 'ex:' + e.name ? e.name : t('ex:' + e.name)}</button>))}</div>}
+                  <button key={e.name} className="chip" onClick={() => { setInput(e.review); setDraft(e.draft || ''); if (e.ms) useSample(e.ms); setTimeout(() => taRef.current?.focus(), 30) }}>{t('ex:' + e.name) === 'ex:' + e.name ? e.name : t('ex:' + e.name)}</button>))}</div>}
               </div>
             </div>
           ) : wide && shown ? (

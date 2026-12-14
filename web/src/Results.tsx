@@ -5,10 +5,10 @@ import { Icon, Sk, nice, shorten, venueY } from './ui'
 
 export type Turn = {
   id: string; review: string; draft: string; hasDraft: boolean; label: string; followUp: boolean
-  concerns: any[]; spans: number[][]; precs: any[][]; panel: any; ac: any; rubric: any; diag?: any; gaps: any[] | null
+  concerns: any[]; spans: number[][]; precs: any[][]; panel: any; ac: any; rubric: any; evidence: any[][]; checks: any[] | null; flips: any[]; coverage: any; state: any; msTitle: string
   step: number; lat: number; total: number; done: boolean; err: string
 }
-export const newTurn = (p: Partial<Turn>): Turn => ({ id: '', review: '', draft: '', hasDraft: false, label: '', followUp: false, concerns: [], spans: [], precs: [], panel: null, ac: null, rubric: null, gaps: null, step: 0, lat: 0, total: 0, done: false, err: '', ...p })
+export const newTurn = (p: Partial<Turn>): Turn => ({ id: '', review: '', draft: '', hasDraft: false, label: '', followUp: false, concerns: [], spans: [], precs: [], panel: null, ac: null, rubric: null, evidence: [], checks: null, flips: [], coverage: null, state: null, msTitle: '', step: 0, lat: 0, total: 0, done: false, err: '', ...p })
 
 const STEPS = ['s1', 's2', 's3', 's4']
 const ST: Record<string, string> = { resolved: 'r', partial: 'a', unresolved: 'k' }
@@ -91,57 +91,46 @@ function Prec({ u, j, ci, flash }: any) {
   )
 }
 
-// One card for the draft against the review: a row per concern with its mark, and under an open concern what is still missing.
-function Check({ d, gaps, names, done, active, onPick, onRef }: { d: any; gaps: any[] | null; names: string[]; done: boolean; active: number; onPick: (i: number) => void; onRef: (ci: number, pi: number) => void }) {
+// One card for the draft against the paper: a badge per concern, the draft quote, and the paper passages found for it.
+const BADGE: Record<string, string> = { resolved: 'badgeAnswered', partial: 'badgePartly', unresolved: 'badgeNot' }
+function Check({ checks, flips, evidence, coverage, names, concerns, done, active, onPick }: { checks: any[] | null; flips: any[]; evidence: any[][]; coverage: any; names: string[]; concerns: any[]; done: boolean; active: number; onPick: (i: number) => void }) {
   const { t: tt } = useI()
   const [open, setOpen] = useState<number | null>(null)
-  if (!d) return <div className="glass pane rise"><h2 className="h">{tt('diag')}</h2><div className="mt-3">{done ? <p className="m-0 text-[0.875rem]">{tt('dFailed')}</p> : <Sk n={3} />}</div></div>
-  const n = d.checks.length, r = d.checks.filter((c: any) => c.status === 'resolved').length
-  const substance = d.pairwise.courtesy >= 0.75, prev = d.pairwise.previous
-  const vs = prev == null ? null : prev >= 0.75 ? 'better' : prev <= 0.25 ? 'worse' : 'even'
-  // saved chats from before gaps carried their concern index fall back to the first case they cite
-  const of = (g: any) => g.concern >= 0 ? g.concern : g.refs[0]?.[0] ?? -1
-  const loose = (gaps || []).filter(g => !d.checks.some((c: any) => c.concern === of(g)))
-  const gapLine = (g: any, k: number) => (
-    <div key={k} className="gap">
-      <p>{g.gap}</p>
-      {g.refs.length > 0 && <div className="flex flex-wrap gap-1.5">{g.refs.map(([ci, pi]: number[]) => <button key={ci + '-' + pi} onClick={() => onRef(ci, pi)} className="pill">{tt('refN', { n: pi + 1 })}</button>)}</div>}
-    </div>)
+  const [ev, setEv] = useState<number | null>(null)
+  if (!checks) return <div className="glass pane rise"><h2 className="h">{tt('diag')}</h2><div className="mt-3">{done ? <p className="m-0 text-[0.875rem]">{tt('dFailed')}</p> : <Sk n={3} />}</div></div>
+  const r = checks.filter(c => c.status === 'resolved').length
   return (
     <div className="glass pane rise">
-      <div className="head-row">
-        <h2 className="h">{tt('diag')}</h2>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {vs && <span className={`pill ${vs === 'better' ? 'r' : vs === 'worse' ? 'k' : ''}`}>{tt('vs_' + vs)}</span>}
-          <span className={`pill ${substance ? 'r' : 'k'}`}>{tt(substance ? 'dHasSubst' : 'dNoSubst')}</span>
-          {d.prior && <span className="pill a" title={tt('band_' + d.prior.band)}>{tt('dRate', { p: Math.round(d.prior.rate * 100) })}</span>}
-        </div>
-      </div>
+      <div className="head-row"><h2 className="h">{tt('diag')}</h2></div>
       <div className="diag-score">
-        <b className="num">{tt('dCoverMain', { r, n })}</b>
-        <div className="diag-bar">{d.checks.map((c: any) => <i key={c.concern} className={c.status} />)}</div>
+        <b className="num">{tt('dCoverMain', { r, n: checks.length })}</b>
+        <div className="diag-bar">{checks.map((c: any) => <i key={c.concern} className={c.status} />)}</div>
       </div>
       <ul className="diag-list">
-        {d.checks.map((c: any) => {
-          const mine = (gaps || []).filter(g => of(g) === c.concern), isOpen = open === c.concern
+        {checks.map((c: any) => {
+          const isOpen = open === c.concern, f = flips.find((x: any) => x.concern === c.concern), pass: any[] = evidence?.[c.concern] || []
+          const cc = concerns[c.concern]
           return (
             <li key={c.concern} data-on={active === c.concern}>
               <button aria-expanded={isOpen} onClick={() => { setOpen(isOpen ? null : c.concern); onPick(c.concern) }}>
-                <span className={'pill ' + ST[c.status]}>{tt('st_' + c.status)}</span>
-                <span className="min-w-0 flex-1 truncate">{names[c.concern] && <b className="mr-2 font-semibold">{names[c.concern]}</b>}{isOpen ? null : d.concerns[c.concern]}</span>
+                <span className={'pill ' + ST[c.status]}>{tt(BADGE[c.status] || 'badgeNot')}</span>
+                {f && <span className="pill">{tt('st_' + f.before)} → {tt('st_' + f.after)}</span>}
+                <span className="min-w-0 flex-1 truncate">{names[c.concern] && <b className="mr-2 font-semibold">{names[c.concern]}</b>}{isOpen ? null : cc?.query || cc?.text}</span>
                 {chev(isOpen, 13)}
               </button>
               <Disc open={isOpen}><div className="diag-detail">
-                <p>{d.concerns[c.concern]}</p>
-                {c.status !== 'resolved' && c.flags.length > 0 && <div className="mb-2 flex flex-wrap gap-1.5">{c.flags.map((f: string) => <span key={f} className="pill k">{tt('f_' + f)}</span>)}</div>}
+                {(cc?.query || cc?.text) && <p>{cc.query || cc.text}</p>}
                 {c.quote ? <blockquote title={tt('dQuote')}>{c.quote}</blockquote> : c.status === 'unresolved' ? <p>{tt('dNoQuote')}</p> : null}
+                {pass.length > 0 && <>
+                  <button className="prec-more" aria-expanded={ev === c.concern} onClick={() => setEv(ev === c.concern ? null : c.concern)}>{tt('paperPassages', { n: pass.length })}{chev(ev === c.concern)}</button>
+                  <Disc open={ev === c.concern}><div className="mt-2 space-y-2">{pass.map((p: any, i: number) => <div key={i} className="prec-full scroll">
+                    <div className="prec-fk">{[p.page != null ? tt('pageN', { n: p.page }) : '', p.section, ...(p.anchors || [])].filter(Boolean).join(' · ')}</div>
+                    <div className="prec-ft">{p.text}</div></div>)}</div></Disc>
+                </>}
               </div></Disc>
-              {mine.map(gapLine)}
-              {!gaps && !done && c.status !== 'resolved' && <div className="gap"><Sk n={1} /></div>}
             </li>)
         })}
       </ul>
-      {loose.map(gapLine)}
     </div>
   )
 }
@@ -189,7 +178,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, versions
   const results = <>
     {!t.done && !t.err && <div className="flex" role="status"><span className="chip !cursor-default"><span className="spin text-acc" />{tt(STEPS[Math.min(t.step, STEPS.length - 1)])}</span></div>}
 
-    {t.hasDraft && S.showScore && <Check d={t.diag} gaps={t.gaps} names={names} done={t.done} active={active} onPick={i => { setActive(i); setMore(false) }} onRef={jump} />}
+    {S.showScore && <Check checks={t.checks} flips={t.flips} evidence={t.evidence} coverage={t.coverage} concerns={t.concerns} names={names} done={t.done} active={active} onPick={i => { setActive(i); setMore(false) }} />}
 
     <div className="glass pane rise !pb-3">
       <h2 className="h">{tt('precedents')}</h2>
@@ -206,11 +195,12 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, versions
       <button className="panel-head" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>
         <span className="h">{tt('panel')}</span>
         <span className="flex-1" />
-        {vals.length ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt(t.hasDraft ? 'stillHold' : 'hold', { h: hold, m: vals.length })}</span> : !t.done && !t.err && <span className="spin text-ink3" />}
+        {t.ac?.prob != null && <span className={`pill ${t.ac.prob < 0.5 ? 'k' : 'r'}`}>{tt('acProb', { p: Math.round(t.ac.prob * 100) })}</span>}{t.ac?.delta != null && <span className={`pill ${t.ac.delta > 0 ? 'r' : t.ac.delta < 0 ? 'k' : ''}`}>{tt('acDelta', { d: (t.ac.delta > 0 ? '+' : '') + Math.round(t.ac.delta * 100) })}</span>}
+        {vals.length ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt('stillHold', { h: hold, m: vals.length })}</span> : !t.done && !t.err && <span className="spin text-ink3" />}
         {chev(panelOpen, 14)}
       </button>
       <Disc open={panelOpen}><div className="px-[1.4rem] pb-4">
-        {t.ac?.verdict && <div className="mb-3"><div className="meta-h text-[0.8125rem] font-semibold">{tt('metaReview')}</div><p className="mt-1 mb-0 text-[0.9375rem] leading-relaxed">{t.ac.verdict}</p></div>}
+        {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution)}</span>}</div><p className="mt-1 mb-0 text-[0.9375rem] leading-relaxed">{t.ac.verdict}</p></div>}
         {t.panel ? Object.entries(t.panel).map(([k, v]: any) => {
           const full = v.reaction || '', short = shorten(full, 190), can = short !== full.trim(), op = !!openQ[k]
           return <div key={k} className="border-t border-line py-3">

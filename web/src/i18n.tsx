@@ -48,6 +48,9 @@ const en: Dict = {
   yesterday: "Yesterday", phFollow: "Paste a revised draft", draftPh: "Paste your draft reply", draftReply: "Rebuttal draft", panel: 'Review Simulation', hold: '{h} of {m} hold', stillHold: '{h} of {m} hold', dRate: 'Historical raise rate {p}%', dCoverMain: "{r} of {n} addressed", dHasSubst: 'Substantive reply', dNoSubst: "No better than a thank-you", vs_better: "Stronger than last draft", vs_even: "About the same as last draft", vs_worse: "Weaker than last draft", refN: 'Precedent {n}', stUnknown: "No score record", viewSource: "Source", hideSource: "Hide", showScore: 'Show response verification', showScoreD: "", showPanelD: "", exportD: "", clearKeyD: "", clearChatsD: "This cannot be undone.", s1: "Reading the review", s2: 'Retrieving precedents', s3: 'Simulating reviews', s4: 'Verifying the draft',
   keyTitle: 'Your OpenRouter API key', keyText: 'Runs are billed to your own key. It stays in this browser and is sent only with your requests.', keySave: 'Save', keyGet: 'Get a key from OpenRouter',
   metaReview: 'Meta-review',
+  badgeAnswered: 'Answered', badgePartly: 'Partly answered', badgeNot: 'Not answered', paperPassages: 'Paper passages ({n})', pageN: 'p. {n}',
+  paperPdf: 'Paper PDF', paperHint: 'Upload the manuscript PDF', parsing: 'Parsing the paper…', parsedMineru: 'Parsed with MinerU', parsedPypdf: 'Plain-text parse (pypdf): tables and figures not structured', msCounts: '{n} passages', msFail: 'Could not parse the PDF: {e}', msRemove: 'Replace', needReview: 'the review', needDraft: 'your draft reply', needPaper: 'the paper PDF', missing: 'Still needed: {x}', msUsed: 'Paper', acProb: 'Accept {p}%', acDelta: '{d} pts vs last round',
+  res_fully_resolved: 'Fully resolved', res_partially_resolved: 'Partially resolved', res_partially_resolved_or_unresolved: 'Partially resolved or unresolved',
   draftN: "Draft {n}",
 }
 const zh: Dict = {
@@ -86,6 +89,9 @@ const zh: Dict = {
   'ex:Missing baselines': '缺强基线', 'ex:Small gain and clarity': '提升不显著', 'ex:Novelty challenge': '质疑创新性',
   keyTitle: '填入你的 OpenRouter 密钥', keyText: '费用记在你自己的密钥上。密钥只存在这个浏览器里，只随你的请求发送。', keySave: '保存', keyGet: '到 OpenRouter 获取密钥',
   metaReview: '元审稿意见',
+  badgeAnswered: '已回应', badgePartly: '部分回应', badgeNot: '未回应', paperPassages: '论文相关段落（{n}）', pageN: '第 {n} 页',
+  paperPdf: '论文 PDF', paperHint: '上传论文 PDF', parsing: '正在解析论文…', parsedMineru: '已用 MinerU 解析', parsedPypdf: '纯文本解析（pypdf）：表格和图未结构化', msCounts: '{n} 个段落', msFail: '无法解析 PDF：{e}', msRemove: '更换', needReview: '审稿意见', needDraft: '回复草稿', needPaper: '论文 PDF', missing: '还缺：{x}', msUsed: '论文', acProb: '接收概率 {p}%', acDelta: '较上一轮 {d} 个百分点',
+  res_fully_resolved: '完全解决', res_partially_resolved: '部分解决', res_partially_resolved_or_unresolved: '部分解决或未解决',
   draftN: "第 {n} 版",
 }
 const ja: Dict = {
@@ -124,6 +130,9 @@ const ja: Dict = {
   'ex:Missing baselines': '比較手法の不足', 'ex:Small gain and clarity': '改善が小さい', 'ex:Novelty challenge': '新規性への疑問',
   keyTitle: 'OpenRouter の API キー', keyText: '料金はご自身のキーに請求されます。キーはこのブラウザにだけ保存され、リクエストと一緒にのみ送信されます。', keySave: '保存', keyGet: 'OpenRouter でキーを取得',
   metaReview: 'メタレビュー',
+  badgeAnswered: '回答済み', badgePartly: '一部回答', badgeNot: '未回答', paperPassages: '論文の該当箇所（{n}）', pageN: '{n} ページ',
+  paperPdf: '論文 PDF', paperHint: '論文 PDF をアップロード', parsing: '論文を解析中…', parsedMineru: 'MinerU で解析済み', parsedPypdf: 'テキストのみ解析（pypdf）：表と図は未構造化', msCounts: '{n} 個の段落', msFail: 'PDF を解析できません: {e}', msRemove: '変更', needReview: 'レビュー', needDraft: '返信ドラフト', needPaper: '論文 PDF', missing: '不足: {x}', msUsed: '論文', acProb: '採択 {p}%', acDelta: '前回比 {d} pt',
+  res_fully_resolved: '完全に解決', res_partially_resolved: '一部解決', res_partially_resolved_or_unresolved: '一部解決または未解決',
   draftN: "第 {n} 版",
 }
 const D: Record<Lang, Dict> = { en, zh, ja }

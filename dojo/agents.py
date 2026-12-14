@@ -39,11 +39,13 @@ def _sys(persona, has_resp, has_prec, with_outcome):
                         prec_clause=(", and precedents: similar concerns from past accepted papers" + (" with what happened to the reviewer's score" if with_outcome else "") if has_prec else ""))
     return (PERSONAS[persona] + " " if persona else "") + s
 
-def reviewer_messages(row, setting, precedents, with_outcome=True, persona=None):
+def reviewer_messages(row, setting, precedents, with_outcome=True, persona=None, extra=""):
+    """extra: optional evidence block (passages of the manuscript, the per-concern check of the rebuttal) shown before the answer."""
     has_resp = setting == "B"; has_prec = bool(precedents)
     u = f"=== Initial review ===\n{row['review_text'][:REVIEW_MAX]}\n"
     if has_resp: u += f"\n=== Authors' rebuttal ===\n{row['author_response'][:REPLY_MAX]}\n"
     if has_prec: u += f"\n=== Precedents (use as evidence about how such discussions tend to go; do not copy) ===\n{fmt_precedents(precedents, with_outcome)}\n"
+    if extra: u += "\n" + extra.strip() + "\n"
     u += "\nReturn the JSON now."
     return [{"role": "system", "content": _sys(persona, has_resp, has_prec, with_outcome)}, {"role": "user", "content": u}]
 
@@ -54,8 +56,9 @@ def prob(text):
     except Exception: return None
 
 AC_SYS = ("You are the Area Chair. Three reviewers with different viewpoints each gave their probability that the reviewer in question raises the score after the rebuttal. "
-          "Combine them into one final probability using the evidence, and say in one sentence what the rebuttal still lacks. "
-          "Reply with JSON only: {\"prob_raised\": <integer 0-100>, \"verdict\": \"<one sentence>\", \"gaps\": [\"<short item>\", ...]}.")
+          "Combine them into one final probability using the evidence, say whether the rebuttal resolves the reviewer's concerns "
+          "(fully_resolved, partially_resolved, or partially_resolved_or_unresolved when the main concerns remain), and say in one sentence what the rebuttal still lacks. "
+          "Reply with JSON only: {\"prob_raised\": <integer 0-100>, \"resolution\": \"...\", \"verdict\": \"<one sentence>\", \"gaps\": [\"<short item>\", ...]}.")
 
 def prec_summary(units):
     if not units: return ""
@@ -65,12 +68,13 @@ def prec_summary(units):
     return (f"Top-{len(units)} retrieved precedents: reviewer raised in {r}, kept in {k}. Strategies most common in the raised cases: "
             + (", ".join(f"{a} ({b})" for a, b in strat) or "n/a") + ".")
 
-def ac_messages(row, panel_outputs, precedents, with_outcome=True):
+def ac_messages(row, panel_outputs, precedents, with_outcome=True, extra=""):
     u = ("=== Initial review ===\n" + row['review_text'][:REVIEW_MAX] + "\n\n=== Authors' rebuttal ===\n" + row['author_response'][:REPLY_MAX] + "\n\n=== Panel ===\n")
     for k, t in panel_outputs.items():
         d = parse_json(t) or {}
         u += "[%s] prob_raised=%s reaction: %s\n" % (k, d.get('prob_raised'), d.get('reaction'))
     if precedents and with_outcome:
         u += "\n=== Precedent statistics ===\n" + prec_summary(precedents) + "\n"
+    if extra: u += "\n" + extra.strip() + "\n"
     u += "\nReturn the JSON now."
     return [{"role": "system", "content": AC_SYS}, {"role": "user", "content": u}]

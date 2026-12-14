@@ -26,6 +26,39 @@ def _ok(v):
 
 PUBLIC = os.environ.get("RD_PUBLIC") == "1"
 MAX_BODY = 2_000_000
+MAX_PDF = 40_000_000
+MINERU = os.environ.get("RD_MINERU", "")   # path of `mineru-kit`; set on the local full version, empty on the CPU Space (pypdf fallback)
+_MS, _MS_LOCK = {}, __import__("threading").Lock()   # manuscript_id -> Manuscript, parsed once per upload, kept in memory only
+MS_DIR = os.environ.get("RD_SAMPLES_MS", os.path.join(os.path.dirname(__file__), "..", "assets", "samples_ms"))   # pre-parsed MinerU samples
+
+def parse_pdf(data):
+    """PDF bytes -> (Manuscript, parser). MinerU when RD_MINERU is set, else plain text from pypdf (the page says which)."""
+    from manuscript import Manuscript
+    if MINERU:
+        import tempfile, subprocess, glob
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "in")); open(os.path.join(d, "in", "paper.pdf"), "wb").write(data)
+            subprocess.run([MINERU, "parse", os.path.join(d, "in"), "-o", os.path.join(d, "out"), "--format", "zip"], check=True, timeout=1800,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            z = glob.glob(os.path.join(d, "out", "*.zip"))[0]
+            return Manuscript.from_mineru(z), "mineru"
+    return Manuscript.from_pdf_text(data), "pypdf"
+
+def ms_summary(mid, ms):
+    kinds = {}
+    for (k, _l) in ms.anchors: kinds[k] = kinds.get(k, 0) + 1
+    return dict(manuscript_id=mid, title=ms.title, parser=ms.source, chunks=len(ms.chunks), anchors=kinds, outline=ms.outline(30))
+
+def sample_ms(mid):
+    """Pre-parsed MinerU samples shipped with the demo: assets/samples_ms/<id>.json (Manuscript.to_json)."""
+    from manuscript import Manuscript
+    f = os.path.join(MS_DIR, os.path.basename(mid) + ".json")
+    return Manuscript.from_json(json.load(open(f, encoding="utf-8"))) if os.path.isfile(f) else None
+
+def get_ms(mid):
+    with _MS_LOCK: ms = _MS.get(mid)
+    if ms is None and mid and mid.startswith("sample:"): ms = sample_ms(mid[7:])
+    return ms
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -56,7 +89,10 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._authed(): return
         path = self.path.split("?")[0]
-        if path == "/api/config": return self._json(200, dict(examples=EXAMPLES, allow_custom=M.ALLOW_CUSTOM))
+        if path == "/api/config": return self._json(200, dict(examples=EXAMPLES, allow_custom=M.ALLOW_CUSTOM, parser="mineru" if MINERU else "pypdf"))
+        if path.startswith("/api/sample_ms/"):
+            ms = sample_ms(path.rsplit("/", 1)[1])
+            return self._json(200, ms_summary("sample:" + path.rsplit("/", 1)[1], ms)) if ms else self._json(404, {"error": "no such sample"})
         if path == "/api/status": return self._json(200, dict(REG.status(own=not self.trusted), need_key=not self.trusted, hosts=M.HOSTS, budget=budget.status() if self.trusted else None))
         if path == "/api/modules":
             import registry; return self._json(200, registry.describe())
@@ -72,6 +108,22 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_POST(self):
         if not self._authed(): return
+        if self.path == "/api/manuscript":   # raw PDF bytes in the body
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                if not 0 < n <= MAX_PDF: raise ValueError("PDF missing or larger than 40 MB")
+                data = self.rfile.read(n)
+                if data[:4] != b"%PDF": raise ValueError("not a PDF file")
+                mid = hashlib.sha256(data).hexdigest()[:24]
+                with _MS_LOCK: ms = _MS.get(mid)
+                if ms is None:
+                    ms, _ = parse_pdf(data)
+                    if not ms.chunks: raise ValueError("no text could be read from this PDF")
+                    with _MS_LOCK:
+                        _MS[mid] = ms
+                        while len(_MS) > 200: _MS.pop(next(iter(_MS)))
+                return self._json(200, ms_summary(mid, ms))
+            except Exception as e: return self._json(400, {"error": str(e)[:300]})
         try: d = self._body()
         except Exception as e: return self._json(400, {"error": repr(e)})
         if self.path == "/api/models":      # list the models behind a custom endpoint
@@ -90,11 +142,14 @@ class H(BaseHTTPRequestHandler):
         try:
             review, draft = d["review"].strip(), (d.get("draft") or "")
             if not review: raise ValueError("empty review")
+            if not draft.strip(): raise ValueError("Add your draft reply.")
+            ms = get_ms(d.get("manuscript_id") or "")
+            if ms is None: raise ValueError("Upload the paper PDF first.")
             backend, label = self._model(d.get("model") or {})
         except Exception as e: return self._json(400, {"error": M.friendly(e)})
         self.send_response(200); self.send_header("Content-Type", "application/x-ndjson"); self.send_header("Cache-Control", "no-store"); self.end_headers()
         try:
-            for ev in P.stream(backend, label, review, draft, previous=(d.get("previous") or None)):
+            for ev in P.stream(backend, label, review, draft, previous=(d.get("previous") or None), manuscript=ms):
                 self.wfile.write((json.dumps(ev, ensure_ascii=False) + "\n").encode()); self.wfile.flush()
         except BrokenPipeError: pass
         except Exception as e:

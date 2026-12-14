@@ -48,19 +48,33 @@ def prior(backend, review):
     band, rate = ("low", 0.41) if p < 0.662989 else ("mid", 0.64) if p < 0.767262 else ("high", 0.78)   # cuts: terciles of the 2025 DEV reviews (prior_tier.py); rates: share of the 1,400 reviewers of 2026 in each tier who raised
     return dict(p=p, band=band, rate=rate)
 
-def check_one(backend, concern, draft, sample=0):
+MS_RULE = (" You are also given passages of the authors' own paper and, if available, how similar concerns went in past reviews. Use the paper: "
+           "a reply that points to the paper (\"see Table 3\", \"Section 4.2 already covers this\") counts only if the passage shows that the paper "
+           "really contains it, and a reply whose numbers or claims contradict the paper does not count as an answer. Use the past cases only to "
+           "judge what kind of answer usually satisfies such a concern.")
+
+def check_one(backend, concern, draft, sample=0, evidence="", precs=None):
+    """evidence: passages of the manuscript for this concern (Manuscript.evidence); precs: retrieved precedent units for this concern."""
     u = f"=== Concern ===\n{concern}\n\n=== Authors' reply ===\n{draft[:MAXD]}"
-    d = parse_json(chat(backend, [{"role": "system", "content": CHECK_SYS}, {"role": "user", "content": u}], max_tokens=900, sample=sample)) or {}
+    sysm = CHECK_SYS
+    if evidence or precs:
+        sysm = CHECK_SYS + MS_RULE
+        if evidence: u += f"\n\n=== Passages of the paper ===\n{evidence}"
+        if precs: u += "\n\n=== Similar concerns in past reviews ===\n" + "\n".join(
+            f"- {p['concern'][:300]} | authors: {', '.join(p.get('strategies') or [])} | reviewer {p.get('score_change', '?')}, concern {p.get('outcome', '?')}" for p in precs[:3])
+    d = parse_json(chat(backend, [{"role": "system", "content": sysm}, {"role": "user", "content": u}], max_tokens=900, sample=sample)) or {}
     st = d.get("status") if d.get("status") in STATUS else "unresolved"
     asks = [a for a in (d.get("asks") or []) if isinstance(a, dict)]
     quote = "" if st == "unresolved" else next((q for q in (str(a.get("quote") or "").strip() for a in asks) if found(q, draft, share=0.9)), "")
     return dict(status=st, quote=quote)
 
-def check(backend, review, draft, concerns, sample=0):
-    """O2: per-concern status with the passage of the draft it rests on. Empty draft needs no model call."""
+def check(backend, review, draft, concerns, sample=0, evidence=None, precs=None):
+    """O2: per-concern status with the passage of the draft it rests on. Empty draft needs no model call.
+    evidence / precs: optional per-concern lists (manuscript passages as text, precedent units)."""
     n = len(concerns)
     if not draft.strip() or not n: return [dict(concern=i, status="unresolved", quote="", flags=[]) for i in range(n)]
-    with ThreadPoolExecutor(min(8, n)) as ex: res = list(ex.map(lambda c: check_one(backend, c["query"], draft, sample), concerns))
+    ev = evidence or [""] * n; pr = precs or [None] * n
+    with ThreadPoolExecutor(min(8, n)) as ex: res = list(ex.map(lambda i: check_one(backend, concerns[i]["query"], draft, sample, ev[i], pr[i]), range(n)))
     return [dict(concern=i, flags=[], **r) for i, r in enumerate(res)]
 
 def coverage(checks):
