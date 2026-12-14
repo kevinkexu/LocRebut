@@ -297,7 +297,7 @@ def pointers(ms, text):
     out, seen = [], set()
     for p in ms.check_pointers(text or ""):
         key = (p["kind"], p["label"])
-        if key in seen or len(str(p["label"])) > 12 or re.fullmatch(r"[Rr]\d+", p["label"]): continue   # "Table R1": a table inside the rebuttal itself, not a pointer into the paper
+        if key in seen or len(str(p["label"])) > 12 or re.fullmatch(r"[Rr]\d+|[a-z]", str(p["label"])): continue   # "Table R1": a table inside the rebuttal itself, not a pointer into the paper
         seen.add(key)
         if not p["exists"] and p["kind"] in ("table", "figure") and _mentioned(ms, p["kind"], p["label"]): p["exists"] = True   # caption missed by the parser, but the paper refers to it
         if not p["exists"] and ms.source != "mineru" and p["kind"] != "section": p["exists"] = None
