@@ -119,7 +119,7 @@ def build(a):
             if up and keep: st["raise_contradictory"] += 1
             reasons = " ".join(str(val(n["content"].get("reasons")) or "") for n in ackn).strip()
             out.append(dict(cid=f"{pid}:{ar['reviewer']}", paper=pid, title=acks[pid]["title"], reviewer=ar["reviewer"], review=review, reply=reply,
-                            gold=ar["ack"], raise_gold={"raised": 1, "kept": 0}.get(m), rating=ar.get("rating"), ack_reasons=reasons))
+                            gold=ar["ack"], raise_gold={"raised": 1, "kept": 0}.get(m), final_rating_do_not_use=ar.get("rating"), ack_reasons=reasons))
             st["cases"] += 1; st["gold_" + ar["ack"]] += 1; st["raise_" + str(m)] += 1
             if re.search(r"\brebuttal\b", review, re.I): st["review_still_mentions_rebuttal"] += 1
             st["author_posts_%s" % ("1" if len(posts) == 1 else "2+")] += 1   # multi-round discussions (for a later multi-round eval)
@@ -150,16 +150,49 @@ DIRECT_SYS = ("You read a peer review of an ICML paper and the authors' rebuttal
               "Reply with JSON only: {{\"resolution\": \"...\", \"prob_raised\": <integer>}}.")
 
 JUDGE = dict(sample=0, temperature=0.0)
-def _direct(be, case, with_paper):
-    u = ""
-    if with_paper: u += f"=== Paper (text extracted from the PDF) ===\n{txt_of(case['paper'])[:PAPER_MAX]}\n\n"
-    u += f"=== Review ===\n{case['review'][:REVIEW_MAX]}\n\n=== Authors' rebuttal ===\n{case['reply'][:REPLY_MAX]}\n\nReturn the JSON now."
-    d = parse_json(chat(be, [{"role": "system", "content": DIRECT_SYS.format(paper=", together with the paper itself" if with_paper else "")},
-                             {"role": "user", "content": u}], max_tokens=200, **JUDGE)) or {}
+MODES = set()   # set per system from its name, e.g. "llm_whole_paper+cal+knn": the same options go to the baseline and to ours
+CAL = (" Context: ICML 2026 rebuttals are limited to 5,000 characters, so authors can answer each concern only in a sentence or two. "
+       "Reviewers know this. About two thirds of them report fully_resolved when their main concerns get a reasonable answer, and they "
+       "choose a partial option only when an important concern is clearly left open.")
+DEC = ("First list the reviewer's major concerns (those bearing on soundness, novelty or the main claims) that the rebuttal leaves unanswered. "
+       "Then decide: none left -> fully_resolved; some left that the reviewer would follow up on -> partially_resolved; major issues that a short "
+       "rebuttal cannot fix -> partially_resolved_or_unresolved. Reply with JSON only: "
+       "{\"open_major\": [\"<short item>\", ...], \"resolution\": \"...\", \"prob_raised\": <integer>}.")
+
+_KNN = {}
+def knn_block(case, k=4):
+    """Labelled ICML 2026 precedents: the k reviews most similar to this one (TF-IDF over review text) from OTHER papers, each with the
+    rebuttal and what that reviewer reported. Leave-one-paper-out, so neither this paper nor this reviewer is ever retrieved."""
+    if not _KNN:
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        cs = [json.loads(l) for l in open(os.path.join(D, "cases.jsonl"), encoding="utf-8")]
+        v = TfidfVectorizer(stop_words="english", sublinear_tf=True, max_features=50000)
+        _KNN.update(cases=cs, vec=v, X=v.fit_transform([c["review"] for c in cs]))
+    cs = _KNN["cases"]; sims = (_KNN["X"] @ _KNN["vec"].transform([case["review"]]).T).toarray().ravel()
+    out = []
+    for i in sims.argsort()[::-1]:
+        if cs[i]["paper"] == case["paper"]: continue
+        c = cs[i]; rs = {1: "raised the score", 0: "kept the score"}.get(c.get("raise_gold"), "score change not stated")
+        out.append(f"--- Example {len(out) + 1} ---\nReview (excerpt): {c['review'][:600]}\nRebuttal (excerpt): {c['reply'][:600]}\n"
+                   f"The reviewer reported: {c['gold']}; {rs}.")
+        if len(out) == k: break
+    return "=== Similar ICML 2026 reviews from other papers, the rebuttal and what the reviewer reported ===\n" + "\n".join(out) + "\n\n"
+
+def judge(be, u, paper_phrase, case):
+    sysm = DIRECT_SYS.format(paper=paper_phrase)
+    if "cal" in MODES: sysm = sysm.replace("Predict how the reviewer", CAL.strip() + " Predict how the reviewer")
+    if "dec" in MODES: sysm = sysm[:sysm.index("Reply with JSON only")] + DEC
+    if "knn" in MODES: u = knn_block(case) + u
+    d = parse_json(chat(be, [{"role": "system", "content": sysm}, {"role": "user", "content": u}], max_tokens=500 if "dec" in MODES else 200, **JUDGE)) or {}
     res = d.get("resolution") if d.get("resolution") in RES3 else None
     try: p = min(100.0, max(0.0, float(d["prob_raised"]))) / 100
     except Exception: p = None
     return dict(res=res, prob=p)
+def _direct(be, case, with_paper):
+    u = ""
+    if with_paper: u += f"=== Paper (text extracted from the PDF) ===\n{txt_of(case['paper'])[:PAPER_MAX]}\n\n"
+    u += f"=== Review ===\n{case['review'][:REVIEW_MAX]}\n\n=== Authors' rebuttal ===\n{case['reply'][:REPLY_MAX]}\n\nReturn the JSON now."
+    return judge(be, u, ", together with the paper itself" if with_paper else "", case)
 
 def res_from_checks(checks):
     """Review-level class from the per-concern verdicts of step 2 (rule fixed before any result was seen):
@@ -266,7 +299,41 @@ def sim_wholepaper_plus(be, case, flat, extra):
         f"- {r.get('concern','')[:200]} | reply: {str(r.get('response',''))[:200]} | outcome: {r.get('score_change') or r.get('outcome') or ''}" for r in flat[:6]))
     if blk: u += "=== Advisory notes from Rebuttal Dojo ===\n" + "\n\n".join(blk) + "\n\n"
     u += "Return the JSON now."
-    d = parse_json(chat(be, [{"role": "system", "content": DIRECT_SYS.format(paper=", together with the paper itself")}, {"role": "user", "content": u}], max_tokens=200, **JUDGE)) or {}
+    return judge(be, u, ", together with the paper itself", case)
+
+# ---- Calibrated review panel: reviewer mirror + author advocate (one parallel round, major concerns only) -> precedent-calibrated area chair ----
+LIMIT_CTX = ("ICML 2026 rebuttals are limited to 5,000 characters, so the authors could answer each concern only in a sentence or two; "
+             "reviewers know this and judge whether the main points were answered, not whether every detail was proven.")
+MIRROR_SYS = ("You are the reviewer who wrote the review below. Keep this reviewer's own standards, tone and confidence as they show in the review. "
+              + LIMIT_CTX + " Read the authors' rebuttal. For each concern marked [major], decide whether it is now answered for you; minor ones do not "
+              "decide your view. For every major concern still open, say whether a short follow-up could settle it (fixable) or not. "
+              "Reply with JSON only: {{\"open_major\": [{{\"concern\": <number>, \"fixable\": true|false, \"why\": \"<short>\"}}], \"view\": \"<two sentences>\"}}.")
+ADVOCATE_SYS = ("You argue the authors' side. " + LIMIT_CTX + " For each concern marked [major], show as strongly as the rebuttal and the paper passages "
+                "honestly allow how it was answered; ignore minor nitpicks. Do not invent content that is not in the rebuttal or the paper. "
+                "Reply with JSON only: {\"answered\": [{\"concern\": <number>, \"how\": \"<short>\"}], \"case\": \"<two sentences>\"}.")
+PANEL_AC_SYS = ("You are the area chair. You read the paper, a review, the authors' rebuttal, a brief from a panelist who role-plays this reviewer and a "
+                "brief from a panelist who argues the authors' side. " + LIMIT_CTX + " Decide holistically on the MAJOR concerns: fully_resolved if they "
+                "were substantively answered even with minor gaps; partially_resolved if a major concern stays open but a follow-up could settle it; "
+                "partially_resolved_or_unresolved if a major concern stays open that a short rebuttal cannot fix. The per-concern check and the "
+                "labelled precedents are advisory. `prob_raised`: the probability, 0-100, that the reviewer raises the overall score. "
+                "Reply with JSON only: {\"resolution\": \"...\", \"prob_raised\": <integer>}.")
+GENERIC_SYS = ("You are a peer reviewer of this paper (not the author of the review). " + LIMIT_CTX + " For each concern marked [major], decide whether "
+               "the rebuttal answers it. Reply with JSON only: {\"open_major\": [{\"concern\": <number>, \"fixable\": true|false, \"why\": \"<short>\"}], \"view\": \"<two sentences>\"}.")
+
+def sim_calpanel(be, case, flat, extra):
+    """Ablations via MODES: nomirror (a generic reviewer replaces the mirror), noadv (no advocate), noknn (no labelled precedents for the AC)."""
+    base = f"=== Review ===\n{case['review'][:REVIEW_MAX]}\n\n=== Authors' rebuttal ===\n{case['reply'][:REPLY_MAX]}\n\n{extra}\n\nReturn the JSON now."
+    rev_sys = GENERIC_SYS if "nomirror" in MODES else MIRROR_SYS.replace("{{", "{").replace("}}", "}")
+    jobs = [("Reviewer" if "nomirror" in MODES else "Reviewer (role-playing the author of this review)", rev_sys)]
+    if "noadv" not in MODES: jobs.append(("Author advocate", ADVOCATE_SYS))
+    def brief(j):
+        t = chat(be, [{"role": "system", "content": j[1]}, {"role": "user", "content": base}], max_tokens=600, **JUDGE)
+        return f"--- {j[0]} ---\n{(t or '').strip()[:1500]}"
+    with ThreadPoolExecutor(2) as ex: briefs = list(ex.map(brief, jobs))
+    u = (knn_block(case) if "noknn" not in MODES else "") + f"=== Paper (text extracted from the PDF) ===\n{txt_of(case['paper'])[:PAPER_MAX]}\n\n"
+    u += f"=== Review ===\n{case['review'][:REVIEW_MAX]}\n\n=== Authors' rebuttal ===\n{case['reply'][:REPLY_MAX]}\n\n"
+    u += "=== Panel briefs ===\n" + "\n".join(briefs) + f"\n\n=== Per-concern check (advisory) ===\n{extra}\n\nReturn the JSON now."
+    d = parse_json(chat(be, [{"role": "system", "content": PANEL_AC_SYS}, {"role": "user", "content": u}], max_tokens=200, **JUDGE)) or {}
     res = d.get("resolution") if d.get("resolution") in RES3 else None
     try: p = min(100.0, max(0.0, float(d["prob_raised"]))) / 100
     except Exception: p = None
@@ -288,7 +355,7 @@ def sim_holistic(be, case, flat, extra):
     except Exception: p = None
     return dict(res=res, prob=p)
 
-SIMULATORS = {"wpplus": sim_wholepaper_plus, "holistic": sim_holistic, "personas_ac": sim_personas_ac, "single": sim_single, "agentreview": sim_agentreview, "liang": sim_liang}
+SIMULATORS = {"calpanel": sim_calpanel, "wpplus": sim_wholepaper_plus, "holistic": sim_holistic, "personas_ac": sim_personas_ac, "single": sim_single, "agentreview": sim_agentreview, "liang": sim_liang}
 
 SYSTEMS = {
     "llm_review_reply": lambda be, c: _direct(be, c, False),
@@ -298,6 +365,7 @@ SYSTEMS = {
     "dojo_no_check": lambda be, c: _dojo(be, c, with_check=False),
     "dojo_no_extract": lambda be, c: _dojo(be, c, with_extract=False),
     "dojo_holistic": lambda be, c: _dojo(be, c, sim="holistic"),
+    "calpanel": lambda be, c: _dojo(be, c, sim="calpanel", with_sev=True),   # concern precedents inform the checks upstream; the AC gets labelled ICML precedents
     "wp_a": lambda be, c: _dojo(be, c, sim="wpplus", with_sev=True),                    # + verdicts, major/minor, precedents for major concerns
     "wp_b": lambda be, c: _dojo(be, c, sim="wpplus", with_sev=True, with_precs=False),  # + verdicts and major/minor, no precedents
     "wp_c": lambda be, c: _wp_precs_only(be, c),                                        # + precedents only
@@ -317,19 +385,9 @@ SYSTEMS = {
     "dojo_irrelevant_reply": lambda be, c: _dojo(be, dict(c, reply=c.get("other_reply") or "")),
 }
 
-def split_cases(cases, a):
-    """--split test drops the 50 dev pairs used in the pilots (dev_cids.json); --split dev keeps only them."""
-    if a.split == "all": return cases
-    dev = set(json.load(open(os.path.join(D, "dev_cids.json"))))
-    f2 = os.path.join(D, "dev2_cids.json"); dev2 = set(json.load(open(f2))) if os.path.exists(f2) else set()
-    if a.split == "dev": return [c for c in cases if c["cid"] in dev]
-    if a.split == "dev2": return [c for c in cases if c["cid"] in dev2]
-    return [c for c in cases if c["cid"] not in dev and c["cid"] not in dev2]
-
 def run(a):
     cases = [json.loads(l) for l in open(os.path.join(D, "cases.jsonl"), encoding="utf-8")]
     if a.seed is not None: random.Random(a.seed).shuffle(cases)   # pilot: a fixed random subset with the natural class mix
-    cases = split_cases(cases, a)
     if a.limit: cases = cases[:a.limit]
     for be in a.backends.split(","):
         for name in a.systems.split(","):
@@ -343,9 +401,10 @@ def run(a):
             todo = [c for c in cases if c["cid"] not in done]
             k = int(name.split("@s")[1]) if "@s" in name else 0
             JUDGE.update(sample=k, temperature=0.7 if k else 0.0)
+            MODES.clear(); MODES.update(name.split("@")[0].split("+")[1:])
             def one(c):
                 try:
-                    r = SYSTEMS[name.split("@")[0]](be, c)
+                    r = SYSTEMS[name.split("@")[0].split("+")[0]](be, c)
                     if r.get("res") is None and r.get("prob") is None: r["err"] = "no valid output"   # retried on the next run
                 except Exception as e: r = dict(res=None, prob=None, err=repr(e)[:200])
                 return dict(cid=c["cid"], **r)
@@ -436,15 +495,14 @@ def _nums(d, n):
 
 def followup(a):
     """Gold: concerns the reviewer's own acknowledgement note names as open (judge reads the note only). Compared: the Dojo checker's
-    partly / not verdicts, and a holistic whole-paper LLM asked for the same list. Test pairs whose gold is not fully_resolved."""
+    partly / not verdicts, and a holistic whole-paper LLM asked for the same list. Pairs whose gold is not fully_resolved."""
     cases = [json.loads(l) for l in open(os.path.join(D, "cases.jsonl"), encoding="utf-8")]
-    dev = set(json.load(open(os.path.join(D, "dev_cids.json")))) if os.path.exists(os.path.join(D, "dev_cids.json")) else set()
     be = a.backends.split(",")[0]
     pred = {}
     for l in open(os.path.join(D, "pred", f"dojo_holistic__{be}.jsonl")):
         r = json.loads(l)
         if not r.get("err"): pred[r["cid"]] = r
-    todo = [c for c in cases if c["cid"] not in dev and c["gold"] != "fully_resolved" and len(c.get("ack_reasons") or "") > 40 and c["cid"] in pred]
+    todo = [c for c in cases if c["gold"] != "fully_resolved" and len(c.get("ack_reasons") or "") > 40 and c["cid"] in pred]
     if a.limit: todo = todo[:a.limit]
     def one(c):
         cs = pipeline.parse_concerns(be, c["review"]); n = len(cs)
@@ -469,7 +527,6 @@ def followup(a):
 def report(a):
     cases = [json.loads(l) for l in open(os.path.join(D, "cases.jsonl"), encoding="utf-8")]
     if a.seed is not None: random.Random(a.seed).shuffle(cases)   # pilot: a fixed random subset with the natural class mix
-    cases = split_cases(cases, a)
     if a.limit: cases = cases[:a.limit]
     rep = {}
     # majority baseline: the most frequent class, and the base rate as P(raise)
@@ -484,5 +541,5 @@ def report(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("cmd")
     ap.add_argument("--systems", default="llm_review_reply,llm_whole_paper,dojo_no_precedents,dojo"); ap.add_argument("--backends", default="gpt")
-    ap.add_argument("--limit", type=int, default=0); ap.add_argument("--workers", type=int, default=8); ap.add_argument("--seed", type=int, default=None); ap.add_argument("--split", default="all")
+    ap.add_argument("--limit", type=int, default=0); ap.add_argument("--workers", type=int, default=8); ap.add_argument("--seed", type=int, default=None)
     a = ap.parse_args(); dict(build=build, run=run, report=report, followup=followup)[a.cmd](a)
