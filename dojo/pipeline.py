@@ -253,6 +253,21 @@ def sim_extra(concerns, evidence_texts, checks, per_concern=500):
 
 PREC_KEEP = ["uid", "paper", "conf", "year", "type", "concern", "response", "strategies", "score_change", "outcome"]
 
+def _year(y):
+    try: y = int(y)
+    except Exception: return None
+    return y if 1990 <= y <= 2100 else None
+
+def _prev(previous, hist):
+    """The round to compare with: the latest earlier round of the history, else a well-formed legacy previous={status, prob}."""
+    import simulate as SIM
+    if hist: return dict(status=hist[-1]["status"], prob=hist[-1]["prob"])
+    if not isinstance(previous, dict): return {}
+    st = previous.get("status"); st = [s for s in st if isinstance(s, str) and s in SIM.STATUS_WORD][:40] if isinstance(st, list) else []
+    try: pb = None if previous.get("prob") is None else min(1.0, max(0.0, float(previous["prob"])))
+    except Exception: pb = None
+    return dict(status=st, prob=pb)
+
 def reuse_ok(reuse):
     """Concerns and precedents of Round 1, sent back by the page for a later round of the same review, checked and reduced to plain fields.
     Returns (concerns, precs) or None when anything is missing or malformed (the round then runs extraction and retrieval again)."""
@@ -263,7 +278,7 @@ def reuse_ok(reuse):
         precs = []
         for lst in ps:
             if not isinstance(lst, list) or len(lst) > 10: return None
-            precs.append([dict(uid=str(u["uid"])[:120], paper=str(u.get("paper") or "")[:40], conf=str(u.get("conf") or "")[:20], year=u.get("year"),
+            precs.append([dict(uid=str(u["uid"])[:120], paper=str(u.get("paper") or "")[:40], conf=str(u.get("conf") or "")[:20], year=_year(u.get("year")),
                                type=str(u.get("type") or "other")[:60], concern=str(u.get("concern") or "")[:1500], response=str(u.get("response") or "")[:3000],
                                strategies=[str(x)[:60] for x in (u.get("strategies") or [])][:8], score_change=u.get("score_change") if u.get("score_change") in ("raised", "unchanged", "lowered") else None,
                                outcome=str(u.get("outcome") or "")[:60]) for u in lst])
@@ -271,14 +286,20 @@ def reuse_ok(reuse):
     except Exception:
         return None
 
+def _mentioned(ms, kind, label):
+    """Whether the paper's own text refers to this table or figure (e.g. "Figure 3b", "Fig. 3"), so it exists even if no caption was parsed."""
+    pat = re.compile(r"\b(?:%s)\s*%s(?!\d|\.\d)" % ("Table|Tab\\." if kind == "table" else "Figure|Fig\\.", re.escape(str(label))), re.I)
+    return any(pat.search(getattr(c, "text", None) or (c.get("text", "") if isinstance(c, dict) else "")) for c in ms.chunks)
+
 def pointers(ms, text):
     """Locations the text cites (Table 3, Section 4.2, ...) and whether the paper has them. With a plain-text parse, a table, figure or
     equation that is not found is unknown (None), not missing: pypdf does not see captions reliably."""
     out, seen = [], set()
     for p in ms.check_pointers(text or ""):
         key = (p["kind"], p["label"])
-        if key in seen or re.fullmatch(r"[Rr]\d+", p["label"]): continue   # "Table R1": a table inside the rebuttal itself, not a pointer into the paper
+        if key in seen or len(str(p["label"])) > 12 or re.fullmatch(r"[Rr]\d+", p["label"]): continue   # "Table R1": a table inside the rebuttal itself, not a pointer into the paper
         seen.add(key)
+        if not p["exists"] and p["kind"] in ("table", "figure") and _mentioned(ms, p["kind"], p["label"]): p["exists"] = True   # caption missed by the parser, but the paper refers to it
         if not p["exists"] and ms.source != "mineru" and p["kind"] != "section": p["exists"] = None
         out.append(p)
     return out
@@ -298,6 +319,9 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
         return (lambda *a: fn(b, *a, **p)) if slot not in ("retriever", "selector") else (lambda *a: fn(*a, **p))
     t0 = time.time(); tm = {}
     reused = reuse_ok(reuse) if (manuscript is not None and reuse) else None
+    import simulate as SIM
+    hist = SIM.clean_history(history)   # validated before any model call
+    prev = _prev(previous, hist)
     yield dict(type="start", model=label, has_draft=bool(draft.strip()), pipeline={s: cfg[s]["impl"] for s in R.SLOTS}, round=this_round, reused=bool(reused))
     if reused: concerns, precs = reused
     else: concerns = mod("analyst")(review)
@@ -324,11 +348,9 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
         yield dict(type="evidence", items=[[dict(page=e["page"], section=e["section"], anchors=e["anchors"], kind=e["kind"], text=e["text"][:400]) for e in ev] for _, ev in evs])
         checks = diagnose.check(backend, review, draft, concerns, evidence=[t for t, _ in evs], precs=precs) if setting == "B" else []
         for c in checks: c["pointers"] = pointers(manuscript, c.get("quote") or "")
-        import simulate as SIM
-        hist = SIM.clean_history(history)
-        prev = (previous or {}) if isinstance(previous, dict) else {}
-        if not prev and hist: prev = dict(status=hist[-1]["status"], prob=hist[-1]["prob"])
-        flips = [dict(concern=i, before=prev["status"][i], after=c["status"]) for i, c in enumerate(checks)
+        # flips compare concern by concern, so only when this round checks the same concerns as the earlier one
+        same = bool(reused) or not hist
+        flips = [] if not same else [dict(concern=i, before=prev["status"][i], after=c["status"]) for i, c in enumerate(checks)
                  if i < len(prev.get("status") or []) and prev["status"][i] != c["status"]]
         yield dict(type="checks", checks=checks, coverage=diagnose.coverage(checks) if checks else None, flips=flips,
                    pointers=pointers(manuscript, draft), parser=manuscript.source)

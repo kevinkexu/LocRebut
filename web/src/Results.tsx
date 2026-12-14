@@ -7,7 +7,7 @@ export type Turn = {
   id: string; review: string; draft: string; hasDraft: boolean; label: string; followUp: boolean
   concerns: any[]; spans: number[][]; precs: any[][]; panel: any; ac: any; rubric: any; evidence: any[][]; checks: any[] | null; flips: any[]; coverage: any; state: any; msTitle: string
   step: number; lat: number; total: number; done: boolean; err: string
-  round: number; reused: boolean; pointers: any[]; parser: string; source: string   // source: 'demo' (written for the demo), 'authors' (the real reply), '' (the user's own)
+  round: number; reused: boolean; pointers: any[]; parser: string; source: string; vs?: number   // source: 'demo' (written for the demo), 'authors' (the real reply), '' (the user's own)
 }
 export const newTurn = (p: Partial<Turn>): Turn => ({ id: '', review: '', draft: '', hasDraft: false, label: '', followUp: false, concerns: [], spans: [], precs: [], panel: null, ac: null, rubric: null, evidence: [], checks: null, flips: [], coverage: null, state: null, msTitle: '', step: 0, lat: 0, total: 0, done: false, err: '', round: 1, reused: false, pointers: [], parser: '', source: '', ...p })
 
@@ -29,7 +29,8 @@ const firstSentence = (s: string) => { const m = (s || '').replace(/\s+/g, ' ').
 // The Dojo loop at a glance: one tile per round, and a concern × round grid of the paper check.
 export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string; onPick: (id: string) => void }) {
   const { t: tt } = useI()
-  const names = concernNames(turns[0]?.concerns || [])
+  const canon = turns.find(x => x.done && x.concerns.length) || turns[0]   // the first finished round sets the concerns; later rounds reuse them
+  const names = concernNames(canon?.concerns || [])
   const si = turns.findIndex(x => x.id === shown), sx = turns[si]
   const reacts: string[] = sx?.panel ? Object.values(sx.panel).map((v: any) => v.reaction || '').filter(Boolean) : []
   const memo = si > 0 ? reacts.find(r => /round\s*\d|since|revis|new(ly)? |now /i.test(r)) || reacts[0] : ''
@@ -51,8 +52,8 @@ export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string;
       {names.length > 0 && <div className="scroll overflow-x-auto"><table className="round-grid">
         <thead><tr><th />{turns.map((x, i) => <th key={x.id} className={x.id === shown ? 'on' : ''}>{tt('roundShort', { n: i + 1 })}</th>)}</tr></thead>
         <tbody>{names.map((nm, ci) => <tr key={ci}>
-          <th scope="row" title={turns[0].concerns[ci]?.query}>{nm}</th>
-          {turns.map(x => { const c = x.checks?.[ci]; return <td key={x.id} className={x.id === shown ? 'on' : ''}>
+          <th scope="row" title={canon.concerns[ci]?.query}>{nm}</th>
+          {turns.map(x => { const c = x === canon || x.reused ? x.checks?.[ci] : undefined; return <td key={x.id} className={x.id === shown ? 'on' : ''}>
             {c ? <span className={'cell ' + c.status} title={tt(BADGE[c.status] || 'badgeNot') + (badPtr(c) ? ' · ' + tt('ptrMissingShort') : '')}>{SYM[c.status] || '·'}{badPtr(c) && <i>!</i>}</span> : <span className="cell">·</span>}
           </td> })}
         </tr>)}</tbody>
@@ -271,7 +272,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
       <button className="panel-head" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>
         <span className="h">{tt('panel')}</span>
         <span className="flex-1" />
-        {t.ac?.prob != null && <span className={`pill ${t.ac.prob < 0.5 ? 'k' : 'r'}`} title={tt('raiseTip')}>{tt('acProb', { p: Math.round(t.ac.prob * 100) })}</span>}{t.ac?.delta != null && <span className={`pill ${t.ac.delta > 0 ? 'r' : t.ac.delta < 0 ? 'k' : ''}`}>{tt('acDelta', { d: (t.ac.delta > 0 ? '+' : '') + Math.round(t.ac.delta * 100), n: Math.max(1, t.round - 1) })}</span>}
+        {t.ac?.prob != null && <span className={`pill ${t.ac.prob < 0.5 ? 'k' : 'r'}`} title={tt('raiseTip')}>{tt('acProb', { p: Math.round(t.ac.prob * 100) })}</span>}{t.ac?.delta != null && <span className={`pill ${t.ac.delta > 0 ? 'r' : t.ac.delta < 0 ? 'k' : ''}`}>{tt('acDelta', { d: (t.ac.delta > 0 ? '+' : '') + Math.round(t.ac.delta * 100), n: t.vs || Math.max(1, t.round - 1) })}</span>}
         {vals.length ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt('stillHold', { h: hold, m: vals.length })}</span> : !t.done && !t.err && <span className="spin text-ink3" />}
         {chev(panelOpen, 14)}
       </button>

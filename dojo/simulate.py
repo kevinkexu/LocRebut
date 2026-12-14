@@ -41,7 +41,7 @@ STATUS_WORD = {"resolved": "answered", "partial": "partly answered", "unresolved
 def clean_history(h):
     """Earlier rounds as sent by the page, reduced to plain, bounded fields. Anything malformed is dropped."""
     out = []
-    for r in (h or [])[-MAX_ROUNDS:]:
+    for r in (h if isinstance(h, list) else [])[-MAX_ROUNDS:]:
         if not isinstance(r, dict): continue
         try: rnd = int(r.get("round") or 0)
         except Exception: rnd = 0
@@ -50,7 +50,7 @@ def clean_history(h):
         except Exception: prob = None
         reacts = r.get("reactions") if isinstance(r.get("reactions"), dict) else {}
         out.append(dict(round=rnd, reply=str(r.get("reply") or "")[:REPLY_CHARS],
-                        status=[s for s in (r.get("status") or []) if s in STATUS_WORD][:40],
+                        status=[s for s in (r.get("status") if isinstance(r.get("status"), list) else []) if isinstance(s, str) and s in STATUS_WORD][:40],
                         prob=prob, verdict=str(r.get("verdict") or "")[:400],
                         reactions={str(k)[:20]: str(v)[:REACT_CHARS] for k, v in list(reacts.items())[:6]}))
     return [r for r in out if r["reply"].strip()]

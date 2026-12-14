@@ -18,6 +18,7 @@ const firstWords = (review: string) => { const s = review.replace(/\s+/g, ' ').t
 const askTitle = async (model: any, review: string, lang: string): Promise<string> => { try { return (await post('/api/title', { model, review, lang })).title || '' } catch { return '' } }
 const day = (d: number) => new Date(d).setHours(0, 0, 0, 0)
 const groupOf = (ts: number) => { const n = Math.round((day(Date.now()) - day(ts)) / 864e5); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? 'prev7' : 'older' }
+const MAX_ROUND = 20
 const WIDTH = { narrow: '44rem', normal: '49rem', wide: '60rem' }
 
 function AutoTA({ value, maxH, tref, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { maxH: number; tref?: React.RefObject<HTMLTextAreaElement | null> }) {
@@ -144,8 +145,9 @@ export default function App() {
     const ex = retry || fu ? chats.find(c => c.id === cid)?.ex : exSel || undefined
     const list0 = chats.find(c => c.id === cid)?.turns || []
     const at0 = retry ? list0.findIndex(x => x.id === retry.turn.id) : list0.length
+    if (retry && at0 !== list0.length - 1) return   // only the latest round can be retried: later rounds were built on the earlier ones
     const source = ex && dr === ex.draft?.trim() ? 'demo' : ex && dr === ex.revision?.trim() ? 'authors' : ''
-    const turn = retry ? { ...retry.turn, err: '', done: false, step: 0 } : newTurn({ id: uid(), review, draft: dr, hasDraft: true, label: sel.label, followUp: fu, msTitle: m.title, round: at0 + 1, source })
+    const turn = retry ? { ...retry.turn, err: '', done: false, step: 0 } : newTurn({ id: uid(), review, draft: dr, hasDraft: true, label: sel.label, followUp: fu, msTitle: m.title, round: at0 + 1, source, vs: 0 })
     if (retry) patchTurn(cid, turn.id, { err: '', done: false, step: 0 })
     else setChats(cs => cs.some(c => c.id === cid) ? cs.map(c => c.id === cid ? { ...c, ts: Date.now(), turns: [...c.turns, turn] } : c) : [{ id: cid, title: ex?.title || firstWords(review), named: !!ex?.title, ts: Date.now(), turns: [turn], ms: m!, ex }, ...cs])
     if (!retry && !fu && !ex?.title) { backfilled.current = true; askTitle(spec, review, S.lang).then(ti => name(cid, ti)) }
@@ -154,10 +156,13 @@ export default function App() {
     const up = (p: Partial<Turn>) => patchTurn(cid, turn.id, p)
     const ac = new AbortController(); abort.current = ac; let fin = false
     const earlier = list0.slice(0, at0).filter(x => x.state && x.done)
+    const vs = earlier.length ? earlier[earlier.length - 1].round : 0
     const previous = earlier.length ? earlier[earlier.length - 1].state : null   // the state of the round this one revises
     // the Dojo loop: the simulated reviewers read the earlier rounds; a later round reuses Round 1's concerns and precedents
-    const history = earlier.map(x => ({ round: x.round, reply: x.draft, status: x.state.status, prob: x.state.prob, verdict: x.state.verdict ?? x.ac?.verdict ?? '', reactions: x.state.reactions ?? Object.fromEntries(Object.entries(x.panel || {}).map(([k, v]: any) => [k, v.reaction || ''])) }))
-    const first = list0[0]
+    // the server reads the last three rounds, cut to these lengths
+    const history = earlier.slice(-3).map(x => ({ round: x.round, reply: x.draft.slice(0, 1500), status: x.state.status, prob: x.state.prob, verdict: String(x.state.verdict ?? x.ac?.verdict ?? '').slice(0, 400), reactions: Object.fromEntries(Object.entries(x.state.reactions ?? Object.fromEntries(Object.entries(x.panel || {}).map(([k, v]: any) => [k, v.reaction || '']))).map(([k, v]: any) => [k, String(v).slice(0, 300)])) }))
+    up({ vs })
+    const first = list0.slice(0, at0).find(x => x.done && x.concerns.length && x.precs.length === x.concerns.length)   // the first round that finished sets the concerns
     const reuse = at0 > 0 && first?.done && first.concerns.length && first.precs.length === first.concerns.length ? { concerns: first.concerns.map((c: any) => ({ span: c.span, type: c.type, query: c.query })), precs: first.precs } : null
     try {
       const resp = await fetch('/api/run', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: spec, review, draft: dr, manuscript_id: m.manuscript_id, previous, history, reuse, round: at0 + 1 }) })
@@ -210,12 +215,12 @@ export default function App() {
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
     const mod = e.metaKey || e.ctrlKey
-    if (S.sendKey === 'enter' ? !e.shiftKey : mod) { e.preventDefault(); run() }
+    if (S.sendKey === 'enter' ? !e.shiftKey : mod) { e.preventDefault(); if (canSend) run() }
   }
   const readFile = async (f: File) => { if (!/\.(txt|md|text)$/i.test(f.name) && !f.type.startsWith('text/')) return; const txt = await f.text(); setInput(txt.slice(0, 20000)); taRef.current?.focus() }
   const haveMs = followUp ? !!chat?.ms : !!ms
   const missing = followUp ? (input.trim() ? [] : [t('needDraft')]) : [...(input.trim() ? [] : [t('needReview')]), ...(draft.trim() ? [] : [t('needDraft')]), ...(haveMs ? [] : [t('needPaper')])]
-  const canSend = !missing.length && !busy && !msBusy && !unchanged
+  const canSend = !missing.length && !busy && !msBusy && !unchanged && nextRound <= MAX_ROUND
   const missNote = !busy && missing.length > 0 && (followUp || input || draft || ms) ? <span className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-ink3">{t('missing', { x: missing.join(', ') })}</span>
     : <span className="flex-1" />
   const msInfo = (m: Ms | null) => m ? <span className="min-w-0 text-[0.8125rem] leading-snug text-ink2"><b className="font-semibold">{m.title || m.name}</b> · {t(m.parser === 'mineru' ? 'parsedMineru' : 'parsedPypdf')} · {t('msCounts', { n: m.chunks })}{m.anchors && Object.keys(m.anchors).length > 0 ? ' · ' + Object.entries(m.anchors).filter(([k]) => ['table', 'figure', 'section'].includes(k)).map(([k, v]) => { const one = 'anc_' + k + '1'; return v === 1 && tr(S.lang, one) !== one ? t(one, { n: v }) : t('anc_' + k, { n: v }) }).join(', ') : ''}</span> : null

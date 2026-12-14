@@ -144,6 +144,7 @@ class H(BaseHTTPRequestHandler):
             review, draft = d["review"].strip(), (d.get("draft") or "")
             if not review: raise ValueError("empty review")
             if not draft.strip(): raise ValueError("Add your draft reply.")
+            if len(review) > 30000 or len(draft) > 30000: raise ValueError("The review and the reply are limited to 30,000 characters each.")
             ms = get_ms(d.get("manuscript_id") or "")
             if ms is None: raise ValueError("Upload the paper PDF first.")
             backend, label = self._model(d.get("model") or {})
