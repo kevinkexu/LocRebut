@@ -213,12 +213,26 @@ def _outlook_diag(backend, review, draft, concerns=None, precs=None, previous=No
 
 STATUS_WORD = {"resolved": "answered", "partial": "partly answered", "unresolved": "not answered"}
 
-def ms_evidence(ms, concerns, k=3, max_chars=700):
-    """Per concern: the k passages of the manuscript that match it best, as one text block each (with page and anchors)."""
-    out = []
+def reply_anchors(ms, draft, max_n=6, max_chars=900):
+    """The locations of the paper that the reply itself cites ("see Table 3"), with their content, so a pointer is checked against the
+    cited element and not only against what concern-based retrieval happened to find."""
+    from manuscript import cited
+    out, seen = [], set()
+    for kind, label, _ in cited(draft or ""):
+        if (kind, label) in seen or len(out) >= max_n: continue
+        seen.add((kind, label))
+        t = ms.anchor_text(kind, label, max_chars=max_chars)
+        out.append(f"[{kind} {label} cited in the reply]\n" + (t if t else "(this location does not exist in the submitted paper)"))
+    return "\n\n".join(out)
+
+def ms_evidence(ms, concerns, k=3, max_chars=700, draft=None):
+    """Per concern: the k passages of the manuscript that match it best, as one text block each (with page and anchors), plus the
+    locations the draft cites (same block for every concern)."""
+    out, cited_block = [], (reply_anchors(ms, draft) if ms is not None and draft else "")
     for c in concerns:
         ev = ms.evidence(c["query"], k=k, max_chars=max_chars) if ms is not None else []
-        out.append(("\n\n".join(f"[p.{e['page']}{' ' + ', '.join(e['anchors']) if e['anchors'] else ''} | {e['section'][:60]}]\n{e['text']}" for e in ev), ev))
+        t = "\n\n".join(f"[p.{e['page']}{' ' + ', '.join(e['anchors']) if e['anchors'] else ''} | {e['section'][:60]}]\n{e['text']}" for e in ev)
+        out.append(((cited_block + "\n\n" + t).strip() if cited_block else t, ev))
     return out
 
 def sim_extra(concerns, evidence_texts, checks, per_concern=500):
@@ -231,7 +245,7 @@ def sim_extra(concerns, evidence_texts, checks, per_concern=500):
     if any(evidence_texts):
         lines.append("\n=== Passages of the paper for these concerns ===")
         for i, t in enumerate(evidence_texts):
-            if t: lines.append(f"Concern {i + 1}:\n{t[:per_concern]}")
+            if t: lines.append(f"Concern {i + 1}:\n" + "\n".join(p[:per_concern // 3] for p in t.split("\n\n")[:3]))   # a share for each passage
     return "\n".join(lines)
 
 def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manuscript=None):
@@ -262,7 +276,7 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
     t2 = time.time()
     if manuscript is not None:
         import diagnose
-        evs = ms_evidence(manuscript, concerns)
+        evs = ms_evidence(manuscript, concerns, draft=draft)
         yield dict(type="evidence", items=[[dict(page=e["page"], section=e["section"], anchors=e["anchors"], kind=e["kind"], text=e["text"][:400]) for e in ev] for _, ev in evs])
         checks = diagnose.check(backend, review, draft, concerns, evidence=[t for t, _ in evs], precs=precs) if setting == "B" else []
         prev = (previous or {}) if isinstance(previous, dict) else {}

@@ -57,10 +57,11 @@ def check_one(backend, concern, draft, sample=0, evidence="", precs=None):
     """evidence: passages of the manuscript for this concern (Manuscript.evidence); precs: retrieved precedent units for this concern."""
     u = f"=== Concern ===\n{concern}\n\n=== Authors' reply ===\n{draft[:MAXD]}"
     sysm = CHECK_SYS
-    if evidence or precs:
+    if evidence:
         sysm = CHECK_SYS + MS_RULE
         if evidence: u += f"\n\n=== Passages of the paper ===\n{evidence}"
-        if precs: u += "\n\n=== Similar concerns in past reviews ===\n" + "\n".join(
+    if precs:
+        u += "\n\n=== Similar concerns in past reviews ===\n" + "\n".join(
             f"- {p['concern'][:300]} | authors: {', '.join(p.get('strategies') or [])} | reviewer {p.get('score_change', '?')}, concern {p.get('outcome', '?')}" for p in precs[:3])
     d = parse_json(chat(backend, [{"role": "system", "content": sysm}, {"role": "user", "content": u}], max_tokens=900, sample=sample)) or {}
     st = d.get("status") if d.get("status") in STATUS else "unresolved"
