@@ -1,12 +1,260 @@
-"""Sample inputs for the demo. They are written for the demo and are not real reviews."""
-EXAMPLES = [
- dict(name="Missing baselines",
-  review="The paper proposes a retrieval-augmented agent for tool use and reports gains on three benchmarks. However, the comparison omits recent strong baselines such as ReAct with self-consistency and the fine-tuned variants from prior work, so it is hard to tell whether the improvement comes from the method or from the stronger backbone. The ablation does not isolate the retrieval depth k, and the reported gain of 0.8 points on the main benchmark is within the variance across seeds. Finally, the notation in Section 3 is hard to follow: the symbols for the memory state and the query are reused with different meanings, and Table 2 does not say which numbers are averages.",
-  draft="We thank the reviewer. We have added the requested baselines: ReAct with self-consistency reaches 61.2 and the fine-tuned variant 63.5, versus 65.1 for our method under the same backbone. We will also fix the notation in Section 3 by renaming the memory state symbol, and we will state in the Table 2 caption that all numbers are averages over three runs."),
- dict(name="Small gain and clarity",
-  review="The idea of reweighting preference pairs by margin is reasonable, but the improvement over DPO is small, about 0.5 win-rate points on AlpacaEval, and the paper reports a single run. The claim that the method is robust to noisy labels is only supported by one synthetic noise setting. It is also unclear why the margin estimate from the reference model should be reliable, since the motivation in the introduction relies on an assumption that is never tested. The writing of the method section could be tighter, and the main figure does not show which component produces the gain.",
-  draft="Thank you for the careful reading. We agree that the gain on AlpacaEval is modest, and we have now repeated the main experiment with five seeds: the mean improvement is 0.6 points with a standard deviation of 0.2. We also added two real noisy-label settings from the HH-RLHF annotation disagreements. We will revise the method section and redraw the main figure so that each component is labeled."),
- dict(name="Novelty challenge",
-  review="My main concern is novelty. Combining a graph encoder with a pretrained language model for molecule property prediction has been explored in several recent works, and the paper does not clearly explain what is new beyond the specific fusion layer. The related work section misses the closest prior methods, and the experiments use only two small datasets, so it is unclear whether the conclusions generalize. The authors should also discuss the computational cost of the proposed model and release code to support reproducibility.",
-  draft="We thank the reviewer for pointing to the closest prior methods. Our contribution differs in that the fusion layer is trained jointly with a contrastive objective across modalities, which none of the cited works do, and we now include a comparison table with the three nearest methods. On cost, our model adds 12% training time over the encoder alone. Code will be released after the review period."),
-]
+"""Built-in examples: real reviews of ICLR 2023 papers, with the pre-review PDF parsed by MinerU (assets/samples_ms/<ms>.json).
+
+  draft      a short first reply written for this demo (draft_note "demo"); it is not the authors' text.
+  revision   the authors' real reply on OpenReview (revision_note "authors"), offered as the sample Round 2.
+  exclude    the paper's own OpenReview id, so retrieval never returns this paper's own discussion as a precedent.
+Reviews and replies are public on OpenReview (url).
+"""
+EXAMPLES = [{'name': 'Vision Transformer positional encoding',
+  'venue': 'ICLR 2023',
+  'title': 'Conditional Positional Encodings for Vision Transformers',
+  'url': 'https://openreview.net/forum?id=3KWnuT-R1bh&noteId=YlzMWFMm5f',
+  'ms': '3KWnuT-R1bh',
+  'exclude': ['3KWnuT-R1bh'],
+  'review': 'Summary of the paper: The authors propose a simple modification to the positional encoding mechanism of vision transformers. Instead of using '
+            'fixed sinusoidal embeddings or learned embeddings, the authors introduce conditional positional encodings (CPE), in which positional embeddings '
+            "for a given patch are calculated as a learned function of that patch's local neighborhood. CPEs can be easily implemented as a single convolution "
+            'with padding.\n'
+            '\n'
+            'Comprehensive experiments using DeiT on Imagenet classification show that CPEs significantly improves accuracy and out perform alternative '
+            'positional encoding methods. Qualitative visualizations show reasonable positional encoding. And various ablations show CPEs efficacy on '
+            'additional architectures like Swin and PVT, and rule out the possibility that gains are coming simply from adding additional parameters to the '
+            'model.\n'
+            '\n'
+            'Strength and weaknesses: Strengths:\n'
+            '\n'
+            'Comprehensive experiments demonstrating that PEG outperforms other positional encoding strategies under a variety of situations.\n'
+            '\n'
+            'Clever ablations show that the gain is not coming from additional parameters introduced by the CPE.\n'
+            '\n'
+            'Careful details of hyperparameters and architecture choices in the appendix.\n'
+            '\n'
+            'Weaknesses:\n'
+            '\n'
+            'One concern I have is that the majority of experiments were conducted on the "tiny" versions of DeiT/ViT/PVT/Swin. Could the benefits of CPEs '
+            'only be significant in the "small model" regime? This would correspond with conventional wisdom that convolutions provide inductive biases that '
+            'makes training with low data or small models easier. Additional experiments that illustrate how CPEs perform under model scaling should be '
+            'conducted.\n'
+            '\n'
+            "I also don't completely buy the argument that CPEs allow transformers to have longer input sequences. As shown in section 4.4, positional "
+            'embeddings account for a very small proportion of parameters in a transformer, and if a longer input sequence is desired one could just add more '
+            'positional embeddings at very little marginal cost. The real bottleneck is the quadratic complexity of transformers, which CVPT does not '
+            'address.\n'
+            '\n'
+            'In section 3.2 it is noted that zero-padding allows CPEs to know absolute position. My understanding is that this is because the convolution in '
+            'the PEG learns that zeros => border. However, this only works for patches that are within kernel size of the border. How do the other patches get '
+            'absolute location information?\n'
+            '\n'
+            'The sentence at the end of page 8 could be clearer.\n'
+            '\n'
+            'Clarity, quality, novelty and reproducibility: Clarity: The paper is clear.\n'
+            '\n'
+            'Quality: The paper is of high quality.\n'
+            '\n'
+            'Novelty: Method is fairly novel, but is somewhat related to architectures that combine convolutional and self-attention layers.\n'
+            '\n'
+            'Reproducibility: The method seems reproducible from the information given in the paper. The appendix is particularly well written in this '
+            'respect.\n'
+            '\n'
+            'Summary of the review: The authors propose a novel and effective method to replace absolute and learned positional embeddings. Through numerous '
+            'experiments and ablations they show that this method is able to improve significantly upon existing methods. While the paper is comprehensive, I '
+            'have a few questions that I would like addressed (see weaknesses section).',
+  'draft': 'We thank the reviewer for the positive assessment. On model scale: we focused on tiny models to save compute, and we believe the benefits carry '
+           'over to larger models. On longer input sequences: CPE is mainly about generalizing to resolutions not seen in training. On absolute position: zero '
+           'padding tells the border patches where they are, and this information propagates through the network. We will clarify the sentence at the end of '
+           'page 8 in the revision.',
+  'draft_note': 'demo',
+  'revision': '**Q1:** CPE with larger models.\n'
+              '\n'
+              '**A1:** Many experiments are done based on tiny models in order to save GPU cost. It does not imply that CPEs are only useful in the "small '
+              'model" regime. We also conducted experiments with the DeiT base model, and the results are shown in the last block of Table 4. DeiT-base is '
+              'considered a large model, which has 88M parameters and is comparable with ResNet-152 with 60M parameters. \n'
+              'Moreover, we further test our method on the PVT small and medium models and update the results in Table 12.  Compared with the improvements for '
+              'tiny models, our method can improve these models more significantly on ADE20k segmentation and COCO detection. \n'
+              '\n'
+              'Table r3. Segmentation on AED20k.\n'
+              '| Models    | ImageNet Top-1(%) |  Params(M)      |  mIoU（%）|\n'
+              '|--------|:---------:|------:|----:|\n'
+              '| ResNet-18 |  69.8| 16 |32.9\n'
+              '| PVT-tiny|    75.0 | 17|35.7 \n'
+              '| PVT-tiny+PEG  | 77.3 | 17 | 38.0\n'
+              '| PVT-tiny+GAP|   75.9 | 17 | 36.0\n'
+              '| PVT-tiny+PEG+GAP  |78.1| 17|38.8\n'
+              '|PVT-small| 79.8 |28|39.8\n'
+              '|PVT-small+PEG+GAP | 81.2| 28|44.3\n'
+              '|PVT-Medium| 81.2 |48|41.6\n'
+              '|PVT-Medium+PEG+GAP|82.7| 48|44.9\n'
+              '\n'
+              'Table r4. Object Detection on COCO.\n'
+              '\n'
+              '| Models    |   Params(M)      |  1x mAP（%）| 3x mAP (%)|\n'
+              '|--------|:---------:|------:|----:|\n'
+              '| PVT-tiny|   23|36.7|39.4 \n'
+              '| PVT-tiny+PEG  |23|38.0| 41.8\n'
+              '| PVT-tiny+GAP|  23| 36.9 | 39.7 \n'
+              '| PVT-tiny+PEG+GAP  |23|38.7|41.8\n'
+              '|PVT-small| 34|40.4|42.2\n'
+              '|PVT-small+PEG+GAP |34 |43.0|45.2\n'
+              '|PVT-Medium| 54|41.9|43.2 \n'
+              '|PVT-Medium+PEG+GAP|54|44.3|46.4\n'
+              '\n'
+              '\n'
+              "**Q2:** I also don't completely buy the argument that CPEs allow transformers to have longer input sequences. The real bottleneck is the "
+              'quadratic complexity of transformers, which CVPT does not address.\n'
+              '\n'
+              '**A2:** The role of CPE is to provide better positional encodings for vision transformers. It can result in better performance than the '
+              'original absolute positional encodings and makes the models generalize well to other resolutions different from the ones used in training. '
+              'Indeed, CPE has nothing to do with the quadratic complexity bottleneck of transformers, and we admit that it is also an important and '
+              'interesting problem of vision transformers. Our CPE can be seamlessly combined with the advances on this topic, resulting in a stronger model '
+              'overall. For example, PVT is a method that alleviates the quadratic complexity bottleneck, and we have shown that PVT+CPE can have '
+              'significantly improved performance on various vision tasks.\n'
+              '\n'
+              '**Q3:** How do the other patches get absolute location information?\n'
+              '\n'
+              '**A3:** If the absolute position of any input token is known, the absolute position of all the other tokens can be implicitly inferred by the '
+              'mutual relation between input tokens because self-attention has a global receptive and CPE uses the convolutions with overlapped windows (i.e., '
+              'a 3x3 kernel size with stride 1).\n'
+              '\n'
+              '**Q4:** The sentence at the end of page 8 could be clearer.\n'
+              '\n'
+              "**A4:** Sure, we've revised it in the latest version. When we train the model from scratch, instead of randomly initializing the PEG, we "
+              'initialize it with the PEG of a well-trained CPVT model and freeze the PEG during the training. The model is trained for 300 epochs and can '
+              'also achieve 72.3% top-1 accuracy on the ImageNet validation set. This is very close to the model with the PEG trained together (72.4%). This '
+              'result is also compared with the model with a randomly initialized and fixed PEG (the only difference is that the PEG is not initialized with '
+              'that in a well-trained CPVT model), which has an inferior performance of 71.3% as shown in Table 5. This suggests that the learned PEG can '
+              'extract the position information better than the randomly initialized one.',
+  'revision_note': 'authors'},
+ {'name': 'Adversarial training, small data',
+  'venue': 'ICLR 2023',
+  'title': 'Why adversarial training can hurt robust accuracy',
+  'url': 'https://openreview.net/forum?id=-CA8yFkPc7O&noteId=IBw5-xeL5xD',
+  'ms': '-CA8yFkPc7O',
+  'exclude': ['-CA8yFkPc7O'],
+  'review': 'Summary of the paper: The authors tackle the problem of robust training. They show that when the training set is small robust training can hurt '
+            'the robust performance of the model. They start by theoretically showing this result for linear classifiers. Using these results they also design '
+            'directed attacks and show that robust error can indeed increase when the dataset is small.\n'
+            '\n'
+            'Strength and weaknesses: Strengths\n'
+            '1. The results presented in this paper are interesting and does indeed caution user from blindly applying standard ML techniques for adversarial '
+            'training. \n'
+            '2. The theoretical aspect of the paper is sound and I prefer the way the authors draw inspiration from the linear classifiers and extend that to '
+            'non-linear ones.\n'
+            '3. The experimental results are also neat and clearly convey the message the authors are trying to provide.\n'
+            '\n'
+            'Weaknesses\n'
+            '1. While the results are neat, I would have also liked to seen a more detailed discussion regarding in which scenario these learnings would be '
+            'useful. The experimental results are for image classifiers which usually require a large amount of data both for training from scratch and for '
+            'transfer learning. Thus it is unclear to me where the gain is useful. As the authors themselves mention, one of the main reasons for this '
+            'degradation would be catastrophic overlearning which is intuitive on its own. \n'
+            '2. One potential way to strengthen the findings of this paper would be to have a relation on when this robust error increase happens in terms of '
+            'd and n. That aspect is currently missing from this paper.\n'
+            '\n'
+            'Clarity, quality, novelty and reproducibility: The paper is well written and easy to follow. The ideas are presented well and in a clean manner. '
+            'While the main results of this paper go against general ML knowledge, some of it can also be considered intuitive. The authors provide some '
+            'details about the experiments they have done but more details are required to completely reproduce the results.\n'
+            '\n'
+            'Summary of the review: This paper cautions ML practitioners against blindly applying ML techniques for robust learning. However, the scope of the '
+            'application may not be large as most current ML techniques use a large dataset to train. This significantly takes away from the contributions of '
+            'this paper.',
+  'draft': 'Thank you for the positive review. Our findings matter in low-sample settings, which do occur in practice. The degradation we study is a different '
+           'phenomenon from catastrophic overfitting. Regarding the dependence on d and n, we agree that this is an interesting direction and will add a '
+           'discussion in the final version.',
+  'draft_note': 'demo',
+  'revision': 'Response to reviewer\n'
+              '\n'
+              'Dear Reviewer, \n'
+              '\n'
+              'Thank you for finding our theoretical and empirical results interesting, sound and neat. In the following, we address the points that you '
+              'mention as the main weaknesses of the paper and hope to clarify some of the questions. If you have any additional suggestions that would push '
+              'the paper to acceptance for you we would be grateful to hear them during the discussion period. We now answer to the weaknesses you pointed out '
+              'explicitly.\n'
+              '\n'
+              '\n'
+              '>While the results are neat, I would have also liked to seen a more detailed discussion regarding in which scenario these learnings would   be '
+              'useful. The experimental results are for image classifiers which usually require a large amount of data both for training from scratch and for '
+              'transfer learning. Thus it is unclear to me where the gain is useful. \n'
+              '\n'
+              'Thanks for asking this specific question. We agree that many image classification tasks often require many samples even when using transfer '
+              'learning. We would like to stress that low-sample regime refers to a low number of samples compared to the parameterization of the model '
+              '(dimensionality d in the linear case). In particular, the sample size is still *large enough* both in our experiments and theoretical setting, '
+              'to achieve good standard accuracy ($>90%$ in Figure 1) as noted in the caption of Figure 1 and the sentence before the contributions.. Hence, '
+              'it is still a *relevant* low-sample regime that one may use in practice.\n'
+              '\n'
+              '>As the authors themselves mention, one of the main reasons for this degradation would be catastrophic overlearning which is intuitive on its '
+              'own.\n'
+              '\n'
+              'We assume you are referring to “catastrophic overfitting” and our Discussion in Section 4.4.? What we wanted to stress in that paragraph is '
+              'that in contrast to the catastrophic overfitting literature, which suggests that weaker attacks during training lead to worse generalization '
+              'during test time, in our setting, weaker attacks (in terms of perturbation budget epsilon) actually lead to **better** generalization.\n'
+              '\n'
+              '>One potential way to strengthen the findings of this paper would be to have a relation on when this robust error increase happens in terms of '
+              '$d$ and $n$. That aspect is currently missing from this paper.\n'
+              '\n'
+              'Indeed, the relation of the robust error increase crucially depends on the regime of $d$ and $n$ - in particular, the gap is larger in a regime '
+              'where $d>>n$ but $n$ is still large enough to have good standard classification accuracy. This is formalized in our main theorem, and confirmed '
+              'experimentally as depicted in Figure 1, Figure 3 b,c and Figure 5 c and 6c in the main text.\n'
+              '\n'
+              'Kind regards,\n'
+              'the authors',
+  'revision_note': 'authors'},
+ {'name': 'Data poisoning defense',
+  'venue': 'ICLR 2023',
+  'title': 'Is Adversarial Training Really a Silver Bullet for Mitigating Data Poisoning?',
+  'url': 'https://openreview.net/forum?id=zKvm1ETDOq&noteId=iSy_AtO6Ohp',
+  'ms': 'zKvm1ETDOq',
+  'exclude': ['zKvm1ETDOq'],
+  'review': 'Summary of the paper: In this work the authors attack in models in the following adversarial threat model: \n'
+            '* Problem considered: CIFAR-10 image classification task\n'
+            '* Attacker threat model: can modify each training image by up to $\\epsilon=8/255$ in $\\ell_\\inf$ norm\n'
+            '* Attacker goal: minimize clean test accuracy on models trained on this dataset \n'
+            '\n'
+            'The authors develop a new algorithm, INF, for this kind of data poisoning task, specifically aimed at the defense of performing adversarial '
+            'training at train time. The authors find that they can decrease accuracy by 13.31% (from 84.88% under no poisoning to 71.57% under INF).\n'
+            '\n'
+            'Strength and weaknesses: Strengths:\n'
+            "* The method is novel and obtains state-of-the-art levels of poisoning success on CIFAR-10 adversarially trained models. The authors' attack is "
+            "interesting: given a learning algorithm, it exploits the model class' idiosyncrasies to poison newly trained models.\n"
+            '\n'
+            'Weaknesses (mostly in writing and unnecessary claims):\n'
+            '* Claims about the mechanism of INF (and of other attacks). Any claims about the claims need to be properly defined or removed. For example, from '
+            'the introduction "Different from our attack strategy, existing methods commonly inject perturbations as shortcuts, which ensures that the model '
+            'wrongly learns the shortcuts rather than the actual image content, leading to low test accuracy (Segura et al., 2022a; Evtimov et al., 2021; Yu '
+            'et al., 2022)" - there is no definition of what a shortcut or indiscriminate feature here is. The authors should describe concretely in what '
+            'sense the given attack is different from previous work. These poorly defined claims around shortcuts vs indescriminate features are throughout '
+            'the paper and should be rectified (or removed) before the work is accepted.\n'
+            '* Poor contextualization: Is adversarial training currently considered the best possible defense in the given $\\ell_p$-based threat model? It '
+            'would be good to provide this kind of context.\n'
+            '\n'
+            'Summary of the review: The paper presents a new method that yields state-of-the-art poisoning on adversarially trained models, which were '
+            'previously seen as an effective defense against $\\ell_p$-based data poisoning methods. The paper has some issues around claims and '
+            'contextualization of work,.',
+  'draft': 'We thank the reviewer for the feedback. Shortcuts are a well-known concept in the poisoning literature, and our attack is different because it '
+           'works on features rather than on shortcuts. Adversarial training is widely regarded as a strong defense against poisoning. We will improve the '
+           'writing in the final version.',
+  'draft_note': 'demo',
+  'revision': 'Thank you for your response, and we are delighted that we have addressed your concern about the baseline attack.\n'
+              '\n'
+              '> There is no definition of what a shortcut or indiscriminate feature here is.\n'
+              '\n'
+              '"Shortcut" commonly refers to spurious correlations learned between model inputs, e.g., image features, and outputs, e.g., image labels, in '
+              'shortcut learning [1]. This term has been adopted by recent work on poisoning [2]. That is to say, existing poisoning methods focus on causing '
+              'spurious correlations between image perturbations and class labels.\n'
+              '\n'
+              '"Indiscriminative features" means that features from two (or multiple) classes become indiscriminative (or overlapped/entangled), which is '
+              'operated in the feature space and fundamentally different from causing spurious correlations. \n'
+              '\n'
+              'In the final version, we will explicitly define these two terms and describe their differences.  \n'
+              '\n'
+              '[1] Shortcut learning in deep neural networks. Nature Machine Intelligence 2020.\n'
+              '\n'
+              '[2] Availability Attacks Create Shortcuts. KDD 2022\n'
+              '\n'
+              '> It would be good to provide the context about whether adversarial training is currently considered the best possible defense in the given '
+              'threat model.\n'
+              '\n'
+              'Thanks for your suggestion. Although the "Silver Bullet" in our title has somehow reflected this point, we found that it is indeed not '
+              'explicitly mentioned in our paper. Yes, adversarial training is the best possible defense in the given threat model and its effectiveness '
+              '(against existing attacks) has been supported both theoretically and empirically. \n'
+              '\n'
+              'In the final version, we will make this point clear, especially in the Abstract, Introduction, and Methodology sections.',
+  'revision_note': 'authors'}]

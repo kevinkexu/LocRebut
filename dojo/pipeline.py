@@ -51,8 +51,11 @@ COACH_OPEN_SYS = ("You are the Response Coach for authors preparing a rebuttal. 
                   "it is based on (numbered precedents show how similar concerns were handled in past accepted papers, with what happened to the reviewer's score). Reply with JSON only: "
                   "{\"gaps\": [{\"concern\": <the concern number as given>, \"gap\": \"<one sentence>\", \"precedents\": [<precedent numbers within that concern>]}]}.")
 
-def retrieve(query, k=5, method="hybrid_rerank", url=None):
-    body = json.dumps(dict(query=query, method=method, k=k)).encode()
+def retrieve(query, k=5, method="hybrid_rerank", url=None, exclude_papers=None):
+    """exclude_papers: OpenReview ids whose own concerns must not come back (a built-in example taken from the library)."""
+    q = dict(query=query, method=method, k=k)
+    if exclude_papers: q["exclude_papers"] = list(exclude_papers)
+    body = json.dumps(q).encode()
     r = urllib.request.Request((url or RETR_URL) + "/search", data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(r, timeout=120) as resp:
         d = json.loads(resp.read().decode())
@@ -165,7 +168,7 @@ def _analyst_llm_split(backend, review, **p): return parse_concerns(backend, rev
 def _analyst_whole(backend, review, **p): return [dict(span="", type="other", query=review[:600])]
 
 @R.register("retriever", "server", "HTTP retrieval service over the precedent library; params: method (random, bm25, dense, hybrid, hybrid_rerank), k, url.")
-def _retriever_server(query, method="hybrid_rerank", k=5, url=None, **p): return retrieve(query, k, method, url)
+def _retriever_server(query, method="hybrid_rerank", k=5, url=None, exclude_papers=None, **p): return retrieve(query, k, method, url, exclude_papers)
 
 @R.register("selector", "round_robin", "Best precedent of every concern first, then the second best, without repeats, at most max(6, min(10, n_concerns + 3)).")
 def _selector_rr(precs, concerns, **p):
@@ -234,29 +237,70 @@ def sim_extra(concerns, evidence_texts, checks, per_concern=500):
             if t: lines.append(f"Concern {i + 1}:\n{t[:per_concern]}")
     return "\n".join(lines)
 
-def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manuscript=None):
+PREC_KEEP = ["uid", "paper", "conf", "year", "type", "concern", "response", "strategies", "score_change", "outcome"]
+
+def reuse_ok(reuse):
+    """Concerns and precedents of Round 1, sent back by the page for a later round of the same review, checked and reduced to plain fields.
+    Returns (concerns, precs) or None when anything is missing or malformed (the round then runs extraction and retrieval again)."""
+    try:
+        cs, ps = reuse["concerns"], reuse["precs"]
+        if not (isinstance(cs, list) and isinstance(ps, list) and 0 < len(cs) == len(ps) <= MAX_CONCERNS): return None
+        concerns = [dict(span=str(c.get("span") or "")[:600], type=c["type"] if c.get("type") in TYPES else "other", query=str(c["query"])[:600]) for c in cs]
+        precs = []
+        for lst in ps:
+            if not isinstance(lst, list) or len(lst) > 10: return None
+            precs.append([dict(uid=str(u["uid"])[:120], paper=str(u.get("paper") or "")[:40], conf=str(u.get("conf") or "")[:20], year=u.get("year"),
+                               type=str(u.get("type") or "other")[:60], concern=str(u.get("concern") or "")[:1500], response=str(u.get("response") or "")[:3000],
+                               strategies=[str(x)[:60] for x in (u.get("strategies") or [])][:8], score_change=u.get("score_change") if u.get("score_change") in ("raised", "unchanged", "lowered") else None,
+                               outcome=str(u.get("outcome") or "")[:60]) for u in lst])
+        return (concerns, precs) if all(c["query"].strip() for c in concerns) else None
+    except Exception:
+        return None
+
+def pointers(ms, text):
+    """Locations the text cites (Table 3, Section 4.2, ...) and whether the paper has them. With a plain-text parse, a table, figure or
+    equation that is not found is unknown (None), not missing: pypdf does not see captions reliably."""
+    out, seen = [], set()
+    for p in ms.check_pointers(text or ""):
+        key = (p["kind"], p["label"])
+        if key in seen: continue
+        seen.add(key)
+        if not p["exists"] and ms.source != "mineru" and p["kind"] != "section": p["exists"] = None
+        out.append(p)
+    return out
+
+def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manuscript=None, history=None, reuse=None, exclude_papers=None, simulator=None, this_round=None):
     """The pipeline as a chain of replaceable modules (registry.py); yields one event per stage so the web UI can fill in progressively."""
     # With a manuscript (Manuscript object, parsed once per upload): step 2 checks every concern against the paper passages and the
-    # precedents of that concern, and step 3 (panel + area chair) reads those verdicts and passages. Retrieval never uses the paper.
+    # precedents of that concern, and step 3 (the review simulation, simulate.py) reads those verdicts and passages and, from Round 2 on,
+    # the earlier rounds (history). Retrieval never uses the paper. reuse: Round 1's concerns and precedents for a later round of the same review.
     import time
     cfg = cfg or R.config()
     if k is not None: cfg["retriever"]["k"] = k
     if previous: cfg["outlook"]["previous"] = previous
+    if exclude_papers and cfg["retriever"]["impl"] == "server": cfg["retriever"]["exclude_papers"] = list(exclude_papers)
     def mod(slot):
         fn, p, bk = R.get(slot, cfg); b = bk or backend
         return (lambda *a: fn(b, *a, **p)) if slot not in ("retriever", "selector") else (lambda *a: fn(*a, **p))
     t0 = time.time(); tm = {}
-    yield dict(type="start", model=label, has_draft=bool(draft.strip()), pipeline={s: cfg[s]["impl"] for s in R.SLOTS})
-    concerns = mod("analyst")(review); tm["parse"] = time.time() - t0
+    reused = reuse_ok(reuse) if (manuscript is not None and reuse) else None
+    yield dict(type="start", model=label, has_draft=bool(draft.strip()), pipeline={s: cfg[s]["impl"] for s in R.SLOTS}, round=this_round, reused=bool(reused))
+    if reused: concerns, precs = reused
+    else: concerns = mod("analyst")(review)
+    tm["parse"] = time.time() - t0
     spans = locate(review, concerns)
     _log_run(label, review, draft, concerns, cfg)
     yield dict(type="concerns", concerns=[dict(c, label=LABEL[c["type"]], family=FAMILY.get(c["type"], 7)) for c in concerns], spans=[list(s) for s in spans])
-    t1 = time.time(); retr = mod("retriever")
-    with ThreadPoolExecutor(min(len(concerns), 6)) as ex: res = list(ex.map(lambda c: retr(c["query"]), concerns))
-    precs = [r[0] for r in res]; tm["retrieve"] = time.time() - t1
-    keep = ["uid", "paper", "conf", "year", "type", "concern", "response", "strategies", "score_change", "outcome"]
+    t1 = time.time()
+    if reused: lat = 0.0
+    else:
+        retr = mod("retriever")
+        with ThreadPoolExecutor(min(len(concerns), 6)) as ex: res = list(ex.map(lambda c: retr(c["query"]), concerns))
+        precs = [r[0] for r in res]; lat = max(r[1] for r in res)
+    tm["retrieve"] = time.time() - t1
+    keep = PREC_KEEP
     yield dict(type="precedents", items=[[dict({f: p.get(f) for f in keep}, label=LABEL.get(p["type"], p["type"])) for p in ps] for ps in precs],
-               latency_ms=max(r[1] for r in res))
+               latency_ms=lat, reused=bool(reused))
     flat = mod("selector")(precs, concerns)
     row = dict(review_text=review, author_response=draft.strip()); setting = "B" if draft.strip() else "A"
     t2 = time.time()
@@ -265,19 +309,25 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
         evs = ms_evidence(manuscript, concerns)
         yield dict(type="evidence", items=[[dict(page=e["page"], section=e["section"], anchors=e["anchors"], kind=e["kind"], text=e["text"][:400]) for e in ev] for _, ev in evs])
         checks = diagnose.check(backend, review, draft, concerns, evidence=[t for t, _ in evs], precs=precs) if setting == "B" else []
+        for c in checks: c["pointers"] = pointers(manuscript, c.get("quote") or "")
+        import simulate as SIM
+        hist = SIM.clean_history(history)
         prev = (previous or {}) if isinstance(previous, dict) else {}
+        if not prev and hist: prev = dict(status=hist[-1]["status"], prob=hist[-1]["prob"])
         flips = [dict(concern=i, before=prev["status"][i], after=c["status"]) for i, c in enumerate(checks)
-                 if i < len(prev.get("status", [])) and prev["status"][i] != c["status"]]
-        yield dict(type="checks", checks=checks, coverage=diagnose.coverage(checks) if checks else None, flips=flips)
+                 if i < len(prev.get("status") or []) and prev["status"][i] != c["status"]]
+        yield dict(type="checks", checks=checks, coverage=diagnose.coverage(checks) if checks else None, flips=flips,
+                   pointers=pointers(manuscript, draft), parser=manuscript.source)
         tm["check"] = time.time() - t2
-        extra = sim_extra(concerns, [t for t, _ in evs], checks)
-        fn, p, bk = R.get("panel", cfg); pan = fn(bk or backend, row, setting, flat, extra=extra, **p)
-        yield dict(type="panel", panel=pan["panel"])
-        fn, p, bk = R.get("area_chair", cfg); ac = fn(bk or backend, row, setting, flat, pan, extra=extra, **p)
+        rnd = this_round or ((hist[-1]["round"] + 1) if hist else 1)
+        sim = SIM.get(simulator)(backend, review, draft, concerns, flat, checks, [t for t, _ in evs], hist, cfg, this_round=rnd)
+        yield dict(type="panel", panel=sim["panel"])
+        ac = sim["ac"]
         delta = (ac["prob"] - prev["prob"]) if ac["prob"] is not None and prev.get("prob") is not None else None
         yield dict(type="ac", prob=ac["prob"], verdict=ac["verdict"], resolution=ac.get("resolution"), delta=delta)
         tm["total"] = time.time() - t0
-        yield dict(type="done", timings=tm, state=dict(status=[c["status"] for c in checks], prob=ac["prob"]))
+        yield dict(type="done", timings=tm, state=dict(round=rnd, status=[c["status"] for c in checks], prob=ac["prob"], verdict=ac["verdict"],
+                                                       reactions={k: v.get("reaction", "") for k, v in sim["panel"].items()}))
         return
     with ThreadPoolExecutor(3) as ex:
         rb = ex.submit(mod("outlook"), review, draft, concerns, precs) if setting == "B" else None

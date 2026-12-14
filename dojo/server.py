@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import pipeline as P
 import models as M
 import budget
+import simulate as S
 from examples import EXAMPLES
 
 REG = M.Registry()
@@ -95,7 +96,7 @@ class H(BaseHTTPRequestHandler):
             return self._json(200, ms_summary("sample:" + path.rsplit("/", 1)[1], ms)) if ms else self._json(404, {"error": "no such sample"})
         if path == "/api/status": return self._json(200, dict(REG.status(own=not self.trusted), need_key=not self.trusted, hosts=M.HOSTS, budget=budget.status() if self.trusted else None))
         if path == "/api/modules":
-            import registry; return self._json(200, registry.describe())
+            import registry; return self._json(200, dict(registry.describe(), simulators=dict(active=S.DEFAULT, available=S.describe())))
         if path == "/api/thread":
             uid = (self.path.split("uid=", 1) + [""])[1].split("&")[0]
             try:
@@ -149,7 +150,15 @@ class H(BaseHTTPRequestHandler):
         except Exception as e: return self._json(400, {"error": M.friendly(e)})
         self.send_response(200); self.send_header("Content-Type", "application/x-ndjson"); self.send_header("Cache-Control", "no-store"); self.end_headers()
         try:
-            for ev in P.stream(backend, label, review, draft, previous=(d.get("previous") or None), manuscript=ms):
+            mid = d.get("manuscript_id") or ""
+            excl = next((e.get("exclude", []) for e in EXAMPLES if mid.startswith("sample:") and e.get("ms") == mid[7:]), None)
+            try: rnd = max(1, min(99, int(d["round"]))) if d.get("round") else None
+            except Exception: rnd = None
+            sim = d.get("simulator") if isinstance(d.get("simulator"), str) and d.get("simulator") in S.SIMS else None
+            hist = d.get("history") if isinstance(d.get("history"), list) else None
+            reuse = d.get("reuse") if isinstance(d.get("reuse"), dict) else None
+            for ev in P.stream(backend, label, review, draft, previous=(d.get("previous") or None), manuscript=ms, history=hist, reuse=reuse,
+                               exclude_papers=excl, simulator=sim, this_round=rnd):
                 self.wfile.write((json.dumps(ev, ensure_ascii=False) + "\n").encode()); self.wfile.flush()
         except BrokenPipeError: pass
         except Exception as e:
