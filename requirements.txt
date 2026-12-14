@@ -4,3 +4,4 @@ bm25s
 sentence-transformers
 torch
 huggingface_hub
+pypdf

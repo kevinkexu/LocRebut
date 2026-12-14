@@ -11,8 +11,9 @@
 </p>
 
 <p align="center">
-  Paste a review and your draft reply. See how authors of accepted papers answered the same concerns,
-  and what your draft has not answered yet. It never writes the reply for you.
+  Add a review, your draft reply and your paper. See how authors of accepted papers answered the same concerns,
+  check every answer against your own paper, and revise in rounds against simulated reviewers who remember
+  the earlier rounds. It never writes the reply for you.
 </p>
 
 <p align="center">
@@ -24,30 +25,30 @@
 </p>
 
 <p align="center">
-  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/demo.webp" width="100%" alt="Screen recording of the web app: a review and a draft on the left, response verification and precedents on the right"></a>
+  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Rounds card, a concern by round grid, a reviewer reaction that refers to Round 1, and the paper check"></a>
 </p>
 
 ## How it works
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/system_dark.png">
-    <img src="assets/system.png" width="100%" alt="Concern extraction, precedent retrieval, response verification and multi-agent review simulation on one sample review">
-  </picture>
-</p>
+A run takes three inputs, all required: the review, your draft reply and the paper PDF.
 
 1. **Concern Extraction.** The review is decomposed into atomic concerns, each tied to the exact words that state it.
-2. **Precedent Retrieval.** For each concern, sparse and dense search over 365,776 records from 24,287 accepted papers returns how other authors replied and whether the reviewer then raised the score.
-3. **Response Verification.** A verifier checks the draft concern by concern, quotes the passage that answers it, and names the coverage gaps.
-4. **Multi-Agent Review Simulation.** Rigor, responsiveness and contribution reviewers react to the draft, and a meta-reviewer sums up.
+2. **Precedent Retrieval.** For each concern, sparse and dense search over 365,776 records from 24,287 accepted papers returns how other authors replied and whether the reviewer then raised the score. This step does not use your paper.
+3. **Paper Check.** For each concern, a verifier quotes the passage of the draft that answers it, marks it answered, partly answered or not answered, and shows the passages of your paper that speak to it. Every table, figure and section the draft cites is looked up in the paper, and a location the paper does not have is flagged.
+4. **Review Simulation.** Rigor, responsiveness and contribution reviewers react to the draft, and an area chair sums up. The simulation is a replaceable module (`dojo/simulate.py`), so a published simulation method can be plugged in.
+
+**Rounds.** As in an ARR discussion, you revise the reply and run again. Each revision is a new round: the same concerns are checked again, a grid shows how each concern moved across rounds, and the simulated reviewers read the earlier replies and their own earlier reactions before they react.
+
+**Parsing the paper.** The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with [MinerU](https://github.com/opendatalab/MinerU), so tables, figures and sections are read in full. A PDF you upload to the online demo is read as plain text with pypdf, and the page says so. Run it yourself with MinerU installed and set `RD_MINERU` to its `mineru-kit` command for the full parse.
 
 ## Try it online
 
 1. Open the [live demo](https://xxxxxxk-rebuttal-dojo.hf.space).
 2. Click **API key** and paste your own [OpenRouter key](https://openrouter.ai/keys). It stays in your browser, is sent only with your requests, and is not stored or logged.
-3. Pick a sample or paste your own review and draft, then send.
+3. Pick a built-in example, or paste your own review and draft and add your paper PDF, then click **Run Round 1**.
+4. Edit the reply and run the next round. On a built-in example, the first draft was written for the demo and is not the authors' text; their real reply is offered as the next round.
 
-A run with DeepSeek-V4.1-Flash takes about 9 seconds and costs about a tenth of a US cent. After a quiet period the demo needs a minute or two to wake up.
+After a quiet period the demo needs a minute or two to wake up.
 
 ## Run it yourself
 
@@ -72,22 +73,12 @@ Open http://localhost:8501. The built front end is committed in `web/dist/`, so 
 
 - **Without a GPU,** set `RD_DEVICE=cpu` for the retrieval service. It then skips the reranker.
 - **Any model.** Every model is reached through the OpenAI chat-completions format. In the model picker, enter a base URL and key for OpenAI, OpenRouter, vLLM, SGLang, Ollama or LM Studio. With a local model, your review never leaves your machine.
-- **Your own method.** Each stage is a replaceable module. See [MODULES.md](MODULES.md).
+- **Full PDF parsing.** Install MinerU and set `RD_MINERU` to the path of `mineru-kit`. Without it, uploaded PDFs are read as plain text.
+- **Your own method.** Each stage is a replaceable module, and so is the review simulation. See [MODULES.md](MODULES.md).
 
 ## Results
 
-Test reviews come from ICLR 2026 and NeurIPS 2026, newer than every precedent in the library. All values are in percent.
-
-| Task | Method | ICLR | NeurIPS |
-|:---|:---|---:|---:|
-| Retrieval | BM25 | 66.7 | 66.9 |
-| | BGE-M3 | 72.4 | 70.7 |
-| | **Rebuttal Dojo** | **75.5** | **75.2** |
-| Verification | Zero-shot prompt | 73.6 | 74.8 |
-| | 3-shot prompt | 72.6 | 72.6 |
-| | **Rebuttal Dojo** | **75.2** | **76.0** |
-
-Precedent retrieval is scored by nDCG@5, and response verification by accuracy on 2,153 concerns.
+Results of the new design will be published with the paper.
 
 ## Reproduce the experiments
 

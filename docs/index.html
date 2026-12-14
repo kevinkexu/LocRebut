@@ -39,6 +39,9 @@ header{text-align:center;padding:44px 20px 30px}
 .play::after{content:"";position:absolute;left:40%;top:calc(50% - var(--d) * .17);border:calc(var(--d) * .17) solid transparent;border-left:calc(var(--d) * .28) solid #fff;border-right:0}
 .wide{grid-column:2 / span 2;margin:6px 0 30px}
 .wide img{display:block;width:100%;height:auto}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}@media (max-width:900px){.cards{grid-template-columns:1fr}}
+code{font-family:var(--mono);font-size:.88em}
+figure.col{margin:26px 0 30px}
 .col h2.first,.sheet h2{margin-top:0}
 h1{font-size:44px;font-weight:600;line-height:1.15;letter-spacing:-.012em}
 .sub{font-size:20px;line-height:1.45;margin:12px auto 0;max-width:620px;text-wrap:balance}
@@ -163,7 +166,7 @@ footer p{margin-bottom:8px}
     <li><a href="#review">A marked-up review</a></li>
     <li><a href="#why">Why precedent</a></li>
     <li><a href="#how">How a draft is checked</a></li>
-    <li><a href="#evaluation">Evaluation</a></li>
+    <li><a href="#rounds">Revising in rounds</a></li>
     <li><a href="#local">Running it yourself</a></li>
   </ol>
 </nav>
@@ -193,49 +196,36 @@ footer p{margin-bottom:8px}
 </div>
 <aside class="aside" style="margin-top:104px">The corpus holds 365,776 concern and reply records from 24,287 accepted papers at ICLR 2023–2025, ICML 2025 and NeurIPS 2023–2025.</aside>
 <div class="col">
-  <p>Rebuttal Dojo lets you rehearse the reply before the reviewers read it. Paste a review and your draft, and it finds how authors of accepted papers answered similar concerns, shows whether their reviewers then raised the score, and marks what your draft has not answered yet. <b>It never writes the reply for you.</b></p>
+  <p>Rebuttal Dojo lets you rehearse the reply before the reviewers read it. Add a review, your draft and your paper. It finds how authors of accepted papers answered similar concerns, shows whether their reviewers then raised the score, checks every answer against your own paper, and lets you revise in rounds against simulated reviewers who remember what you said before. <b>It never writes the reply for you.</b></p>
 
   <h2 id="how">How a draft is checked</h2>
+  <p>A run takes three inputs, all required: the review, your draft reply and your paper as a PDF. The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with MinerU, so tables, figures and sections are read in full, and their own discussions are left out of the precedents. A PDF you upload to the online demo is read as plain text, and the page says so.</p>
 </div>
-<figure class="wide">
-  <div class="scroll"><img src="assets/system.png" width="2064" height="721" alt="Concern extraction, precedent retrieval, response verification and multi-agent review simulation on one sample review"></div>
-  <figcaption>Figure 1. The four stages on one review.</figcaption>
-</figure>
 <div class="col">
   <p><b>Concern Extraction.</b> The review is decomposed into atomic concerns, each tied to the exact words that state it.</p>
-  <p><b>Precedent Retrieval.</b> Sparse and dense search over the corpus return five precedents per concern, each with the authors’ reply, the reviewer’s reaction and a link to the discussion.</p>
-  <p><b>Response Verification.</b> For every concern, a verifier lists what the reviewer asks for, looks for the passage of the draft that answers it, and names what is still missing.</p>
-  <p><b>Multi-Agent Review Simulation.</b> Reviewer agents that weigh rigor, responsiveness and contribution react to the draft, and a meta-reviewer sums up. They are there to rehearse against, not to predict a decision.</p>
-
+  <p><b>Precedent Retrieval.</b> Sparse and dense search over the corpus return five precedents per concern, each with the authors’ reply, the reviewer’s reaction and a link to the discussion. This step reads only the review.</p>
+  <p><b>Paper Check.</b> For every concern, a verifier quotes the passage of the draft that answers it and marks the concern answered, partly answered or not answered. It also shows the passages of your paper that speak to the concern, and looks up every table, figure and section the draft cites. A location your paper does not have is flagged.</p>
+  <p><b>Review Simulation.</b> Reviewer agents that weigh rigor, responsiveness and contribution react to the draft, and an area chair sums up. They are there to rehearse against, not to predict a decision. The simulation is a module of its own, so a published simulation method can take its place.</p>
+</div>
+<div class="col">
+  <h2 id="rounds">Revising in rounds</h2>
+  <p>As in an ARR discussion, you revise the reply and run again. Each revision is a new round. The same concerns are checked again, a grid shows how each one moved from round to round, and the simulated reviewers read your earlier replies and their own earlier reactions before they react to the new one.</p>
 </div>
 <figure class="wide">
-  <div class="scroll"><video id="demo" src="assets/demo.mp4" poster="assets/poster.jpg" muted loop playsinline preload="metadata" aria-label="Screen recording of the web app analysing the sample review"></video></div>
-  <figcaption>Figure 2. The web app on the sample review above, recorded and slightly sped up.</figcaption>
+  <div class="cards">
+    <img src="assets/card-rounds.jpg" width="1144" height="1148" alt="The Rounds card after two rounds on an ICLR 2023 review: a tile per round with the number of concerns answered and the chance of a raise, a grid of concerns by round, and a reviewer reaction that refers to Round 1">
+    <img src="assets/card-check.jpg" width="1144" height="1446" alt="The paper check of Round 2: each concern with its status, the change since Round 1, the location in the paper the reply cites, the quoted reply and the matching passage of the paper">
+  </div>
+  <figcaption>Figure 1. Two rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo, and Round 2 is the authors' real reply. Left, the rounds. Right, the paper check of Round 2.</figcaption>
 </figure>
-
-<div class="col">
-  <h2 id="evaluation">Evaluation</h2>
-  <p>We test on reviews from ICLR 2026 and NeurIPS 2026, newer than every precedent in the corpus.</p>
-  <table>
-    <caption>Table 1. Retrieval is scored by nDCG@5 and verification by accuracy on 2,153 concerns. All values are in percent.</caption>
-    <thead><tr><th></th><th>ICLR 2026</th><th>NeurIPS 2026</th></tr></thead>
-    <tbody>
-      <tr class="group"><td colspan="3">Precedent retrieval</td></tr>
-      <tr><td>BM25</td><td>66.7</td><td>66.9</td></tr>
-      <tr><td>BGE-M3</td><td>72.4</td><td>70.7</td></tr>
-      <tr><td><b>Rebuttal Dojo</b></td><td><b>75.5</b></td><td><b>75.2</b></td></tr>
-      <tr class="group"><td colspan="3">Response verification</td></tr>
-      <tr><td>Direct prompting, zero-shot</td><td>73.6</td><td>74.8</td></tr>
-      <tr><td>Direct prompting, 3-shot</td><td>72.6</td><td>72.6</td></tr>
-      <tr><td><b>Rebuttal Dojo</b></td><td><b>75.2</b></td><td><b>76.0</b></td></tr>
-    </tbody>
-  </table>
-</div>
-<aside class="aside" style="margin-top:112px">A full analysis takes about 9 seconds and costs about a tenth of a US cent with DeepSeek-V4.1-Flash.</aside>
+<figure class="col">
+  <img src="assets/card-sim.jpg" width="1144" height="1258" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The simulated reviewers for Round 2: the area chair's summary and three reviewers whose reactions say what changed since Round 1">
+  <figcaption>Figure 2. The simulated reviewers for Round 2 of the same example.</figcaption>
+</figure>
 
 <div class="col">
   <h2 id="local">Running it yourself</h2>
-  <p>Every model is reached through the OpenAI chat-completions format, so OpenAI, OpenRouter, vLLM, SGLang, Ollama and LM Studio all work. With a local model, your review never leaves your machine. Each stage is a module you can replace.</p>
+  <p>The commands below start the retrieval service and the web app.</p>
 <pre>git clone https://github.com/kevinkexu/rebuttal-dojo.git
 cd rebuttal-dojo
 pip install -r requirements.txt
@@ -244,7 +234,7 @@ python dojo/retr_server.py --port 8765 &amp;
 cp dojo/presets.example.json dojo/presets.json
 export OPENROUTER_API_KEY=...
 RD_RETR_URL=http://127.0.0.1:8765 python dojo/server.py --port 8501</pre>
-  <p>Then open localhost:8501. The <a href="https://github.com/kevinkexu/rebuttal-dojo#run-it-yourself">README</a> covers running without a GPU and using other models.</p>
+  <p>Then open <code>localhost:8501</code>. Every model is reached through the OpenAI chat-completions format, so OpenAI, OpenRouter, vLLM, SGLang, Ollama and LM Studio all work, and with a local model your review never leaves your machine. For the full parse of your own PDFs, install MinerU and set <code>RD_MINERU</code> to its <code>mineru-kit</code> command. Each stage is a module you can replace. The <a href="https://github.com/kevinkexu/rebuttal-dojo#run-it-yourself">README</a> covers running without a GPU and using other models.</p>
 </div>
 
 <footer>
@@ -325,10 +315,6 @@ const start = () => { play.remove(); film.controls = true; };
 play.onclick = () => { start(); film.play(); };
 film.addEventListener('play', start, {once:true});
 
-const v = document.getElementById('demo');
-const manual = () => { v.controls = true; };
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) manual(); else v.play().catch(manual);
-v.addEventListener('click', () => { if (!v.controls) { v.paused ? v.play() : v.pause(); } });
 </script>
 </body>
 </html>

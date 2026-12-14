@@ -18,6 +18,18 @@ Configuration is read from `RD_PIPELINE` (a JSON string or a path to a JSON file
 {"retriever": {"method": "bm25", "k": 8}, "panel": {"backend": "deepseek"}, "outlook": {"impl": "none"}}
 ```
 
+## Review simulation
+
+With a paper, the panel and the area chair are called through `dojo/simulate.py`, which keeps a registry of simulation methods. A method is a function
+
+```python
+@register("my_method", "one-line description")
+def my_method(backend, review, reply, concerns, precedents, checks, evidence_texts, history, cfg, this_round=1):
+    return {"panel": {persona: {"prob": p, "reaction": text}}, "ac": {"prob": p, "verdict": text}}
+```
+
+where `checks` are the per-concern verdicts of the paper check, `evidence_texts` the passages of the paper for each concern, and `history` the earlier rounds of this discussion (up to three; each with the reply, the per-concern status, the chance of a raise, the area chair's verdict and the reviewers' reactions). Choose a method with `RD_SIMULATOR` or the request field `simulator`. The default, `panel_ac`, is the panel and area chair above, shown the paper check and the earlier rounds.
+
 `GET /api/modules` lists the slots, the active configuration and every registered implementation. The `start` event of each run carries the chosen implementation names, and every web run is appended to `web_runs.jsonl` together with its configuration.
 
 
