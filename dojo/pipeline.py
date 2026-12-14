@@ -61,6 +61,8 @@ def retrieve(query, k=5, method="hybrid_rerank", url=None):
 
 def parse_concerns(backend, review):
     out = parse_json(chat(backend, [{"role": "system", "content": PARSE_SYS}, {"role": "user", "content": review[:12000]}], max_tokens=3000))
+    if not (out or {}).get("concerns"):   # one retry with a fresh sample before the whole-review fallback
+        out = parse_json(chat(backend, [{"role": "system", "content": PARSE_SYS}, {"role": "user", "content": review[:12000]}], max_tokens=3000, sample=1))
     cs = []; seen = set()
     for c in (out or {}).get("concerns", [])[:MAX_CONCERNS]:
         t = c.get("type") if c.get("type") in TYPES else "other"
@@ -222,7 +224,8 @@ def reply_anchors(ms, draft, max_n=6, max_chars=900):
         if (kind, label) in seen or len(out) >= max_n: continue
         seen.add((kind, label))
         t = ms.anchor_text(kind, label, max_chars=max_chars)
-        out.append(f"[{kind} {label} cited in the reply]\n" + (t if t else "(this location does not exist in the submitted paper)"))
+        if t: out.append(f"[{kind} {label} cited in the reply]\n{t}")
+        else: out.append(f"[{kind} {label} cited in the reply: not found in the parsed paper, unverified]")
     return "\n\n".join(out)
 
 def ms_evidence(ms, concerns, k=3, max_chars=700, draft=None):
@@ -232,7 +235,7 @@ def ms_evidence(ms, concerns, k=3, max_chars=700, draft=None):
     for c in concerns:
         ev = ms.evidence(c["query"], k=k, max_chars=max_chars) if ms is not None else []
         t = "\n\n".join(f"[p.{e['page']}{' ' + ', '.join(e['anchors']) if e['anchors'] else ''} | {e['section'][:60]}]\n{e['text']}" for e in ev)
-        out.append(((cited_block + "\n\n" + t).strip() if cited_block else t, ev))
+        out.append(((t + "\n\n" + cited_block).strip() if cited_block else t, ev))   # concern passages first: they get the simulation's budget
     return out
 
 def sim_extra(concerns, evidence_texts, checks, per_concern=500):

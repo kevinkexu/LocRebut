@@ -55,9 +55,12 @@ def prob(text):
     try: return min(100.0, max(0.0, float(d["prob_raised"]))) / 100
     except Exception: return None
 
+# The three answers of the ICML 2026 rebuttal acknowledgement, as the reviewer would choose them (shared by every simulator and baseline).
+RES_DEF = ("fully_resolved (the reviewer would report that the response resolved their concerns: reviewers choose this when their main concerns are answered, even if minor points stay open), partially_resolved (some important concerns are still open, though the response made progress), or partially_resolved_or_unresolved (the main concerns remain)")
+
 AC_SYS = ("You are the Area Chair. Three reviewers with different viewpoints each gave their probability that the reviewer in question raises the score after the rebuttal. "
-          "Combine them into one final probability using the evidence, say whether the rebuttal resolves the reviewer's concerns "
-          "(fully_resolved, partially_resolved, or partially_resolved_or_unresolved when the main concerns remain), and say in one sentence what the rebuttal still lacks. "
+          "Combine them into one final probability using the evidence, predict what the reviewer will report about the rebuttal: " + RES_DEF + ", "
+          "and say in one sentence what the rebuttal still lacks. "
           "Reply with JSON only: {\"prob_raised\": <integer 0-100>, \"resolution\": \"...\", \"verdict\": \"<one sentence>\", \"gaps\": [\"<short item>\", ...]}.")
 
 def prec_summary(units):
