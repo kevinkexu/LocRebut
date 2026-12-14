@@ -77,6 +77,7 @@ def model_id(backend):
     """The actual model / endpoint behind a backend name; part of the cache key and of every prediction fingerprint."""
     if backend == "qwen4max": return "qwen4-max"
     if backend == "deepseek": return os.environ.get("DEEPSEEK_MODEL", "deepseek/deepseek-v4.1-flash")
+    if backend == "luna": return os.environ.get("LUNA_MODEL", "openai/gpt-6-luna")
     if backend.startswith("conn:"):
         c = _CONNS.get(backend); return (c["model"] + "@" + c["base"]) if c else backend
     if backend.startswith("local:"): return backend[6:] + "@" + os.environ.get("LOCAL_BASE_URL", "http://127.0.0.1:8000/v1")
@@ -118,6 +119,11 @@ def _backend_call(backend, messages, max_tokens, temperature, think, sample=0):
         base = secret("qwen-4-max-endpoint").rstrip("/")
         return _openai_like(base, secret("qwen-4-max-key"), "qwen4-max", messages, max_tokens, temperature,
                             extra={"enable_thinking": bool(think)})
+    if backend == "luna":   # gpt-6-luna through OpenRouter, the frontier-model key (xk-windows only)
+        # a reasoning model: with a short max_tokens it can spend everything on reasoning and return no text, so reasoning is kept
+        # minimal (same for every method) and the budget for the answer is raised
+        return _openai_like("https://openrouter.ai/api/v1", secret("OPENROUTER_FRONTIER_API_KEY"), os.environ.get("LUNA_MODEL", "openai/gpt-6-luna"),
+                            messages, max(max_tokens, 1500), temperature, extra={"reasoning": {"effort": os.environ.get("LUNA_EFFORT", "minimal")}})
     if backend == "deepseek":
         return _openai_like("https://openrouter.ai/api/v1", secret("OPENROUTER_OTHER_API_KEY"), os.environ.get("DEEPSEEK_MODEL", "deepseek/deepseek-v4.1-flash"),
                             messages, max_tokens, temperature, extra={"provider": {"sort": "price"}, "reasoning": {"enabled": bool(think)}})  # cheapest provider
@@ -145,7 +151,7 @@ def chat(backend, messages, max_tokens=800, temperature=0.0, think=False, sample
         k = _key(backend, messages, params)
         c, p = _cache(backend)
         if k in c: return c[k]["text"]
-    paid = backend == "deepseek" and os.environ.get("RD_BUDGET_USD")
+    paid = backend in ("deepseek", "luna") and os.environ.get("RD_BUDGET_USD")   # one backend per process: the spend file is per run
     if paid: import budget; budget.check()
     err = None
     for a in range(retries):

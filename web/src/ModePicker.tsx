@@ -14,7 +14,7 @@ export function ModePicker({ modes, value, onChange, open, setOpen }: { modes: M
   const cur = modes.find(m => m.name === value) || modes.find(m => m.default) || modes[0]
   return (
     <GlassPopover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="chip" aria-label={t('judgeMode')} title={cur.doc}>
+      <PopoverTrigger className="chip" aria-label={t('judgeMode')}>
         <span className="hidden text-ink3 sm:inline">{t('judgeBy')}:</span>
         <span className="max-w-[min(12rem,34vw)] truncate">{cur.label}</span><Icon n="chevron-down" s={14} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
       </PopoverTrigger>

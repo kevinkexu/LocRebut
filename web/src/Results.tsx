@@ -274,7 +274,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
         {singleT ? (!t.ac && !t.err ? <Sk n={2} /> : null) : t.panel && Object.keys(t.panel).length && !crewOpen ? <div className="border-t border-line pt-2.5"><button className="linkbtn text-[0.8125rem]" onClick={() => setCrewOpen(true)}>{tt('showCrew', { n: Object.keys(t.panel).length })}{chev(false)}</button></div> : t.panel ? Object.entries(t.panel).map(([k, v]: any) => {
           const full = v.reaction || '', short = shorten(full, 320), can = short !== full.trim(), op = !!openQ[k]
           return <div key={k} className="border-t border-line py-3">
-            <div className="flex items-center gap-2"><span className="text-[0.8125rem] font-semibold">{tt(k) === k ? k : tt(k)}</span><span className={`pill ${v.prob == null ? '' : v.prob < 0.5 ? 'k' : 'r'}`}>{v.prob == null ? tt('na') : v.prob < 0.5 ? tt('holds') : tt('softens')}</span></div>
+            <div className="flex items-center gap-2"><span className="text-[0.8125rem] font-semibold">{tt(k) === k ? k : tt(k)}</span>{v.prob != null && <span className={`pill ${v.prob < 0.5 ? 'k' : 'r'}`}>{v.prob < 0.5 ? tt('holds') : tt('softens')}</span>}</div>
             <p className="mt-1.5 mb-0 text-[0.875rem] leading-relaxed">{op ? full : short}{can && <button className="linkbtn ml-2 text-[0.75rem]" onClick={() => setOpenQ({ ...openQ, [k]: !op })}>{op ? tt('less') : tt('more')}</button>}</p>
           </div>
         }) : <Sk n={2} />}

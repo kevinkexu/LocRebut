@@ -34,10 +34,11 @@ elif cmd == "code":
         for f in glob.glob(os.path.join(ROOT, "deploy", "space", "*")): shutil.copy(f, d)
         os.makedirs(os.path.join(d, "dojo"))
         for f in glob.glob(os.path.join(ROOT, "dojo", "*.py")) + [os.path.join(ROOT, "dojo", "rubric_lr.json")]: shutil.copy(f, os.path.join(d, "dojo"))
+        os.makedirs(os.path.join(d, "experiments")); shutil.copy(os.path.join(ROOT, "experiments", "icml_eval.py"), os.path.join(d, "experiments"))   # the prompts of the verdict modes (simulate.py)
         shutil.copytree(os.path.join(ROOT, "web", "dist"), os.path.join(d, "web", "dist"))
         shutil.copytree(os.path.join(ROOT, "assets", "samples_ms"), os.path.join(d, "assets", "samples_ms"))   # pre-parsed papers of the built-in examples
         with open(os.path.join(d, "key.sha256"), "w") as f: f.write(hashlib.sha256(key.encode()).hexdigest())
-        api.upload_folder(folder_path=d, repo_id=SPACE, repo_type="space", delete_patterns=["web/dist/**", "dojo/**", "assets/samples_ms/**"])
+        api.upload_folder(folder_path=d, repo_id=SPACE, repo_type="space", delete_patterns=["web/dist/**", "dojo/**", "assets/samples_ms/**", "experiments/**"])
 elif cmd == "protected":
     api.update_repo_settings(SPACE, repo_type="space", visibility="protected")
 else:

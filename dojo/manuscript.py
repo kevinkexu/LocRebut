@@ -18,8 +18,8 @@ CAP = re.compile(r"^\s*(Table|Figure|Fig\.|Algorithm)\s*([A-Z]?\d+)", re.I)
 MAXC = 1200   # characters per text chunk
 
 # anchors cited in free text (draft replies, coach output)
-ANCH = re.compile(r"(?<![A-Za-z])(?:(Sec(?:tion)?s?\.?|§)\s*([A-Z]?\d+(?:\.\d+)*)|(Tab(?:le)?s?\.?)\s*([A-Z]?\d+)|(Fig(?:ure)?s?\.?)\s*([A-Z]?\d+)"
-                  r"|(App(?:endix)?\.?)\s*([A-Z](?:\.\d+)*)|(Eq(?:uation)?s?\.?)\s*\(?(\d+)\)?|(Lemma|Theorem|Proposition|Corollary|Algorithm)\s*([A-Z]?\d+(?:\.\d+)*))", re.I)   # "table 3", "§4.2" too
+ANCH = re.compile(r"(?<![A-Za-z])(?:(Sec(?:tion)?s?\.?|§)\s*((?-i:[A-Z])?\d+(?:\.\d+)*)|(Tab(?:le)?s?\.?)\s*([A-Z]?\d+)|(Fig(?:ure)?s?\.?)\s*([A-Z]?\d+)"
+                  r"|(App\.|Appendix|Appendices)\s*((?-i:[A-Z])(?:\.\d+)*)(?![A-Za-z])|(Eq(?:uation)?s?\.?)\s*\(?(\d+)\)?|(Lemma|Theorem|Proposition|Corollary|Algorithm)\s*([A-Z]?\d+(?:\.\d+)*))", re.I)   # "table 3", "§4.2" too
 KIND = {"sec": "section", "§": "section", "tab": "table", "fig": "figure", "app": "section", "equ": "equation", "eq": "equation",
         "lem": "theorem", "the": "theorem", "pro": "theorem", "cor": "theorem", "alg": "algorithm"}
 REVISED = re.compile(r"\b(revised|revision|added|adding|updated|now|new(?:ly)?|we will|will (?:add|include|be)|camera[- ]ready|modified)\b", re.I)
