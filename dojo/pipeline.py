@@ -365,7 +365,14 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
         evs = ms_evidence(manuscript, concerns, draft=draft)
         yield dict(type="evidence", items=[[dict(page=e["page"], section=e["section"], anchors=e["anchors"], kind=e["kind"], text=e["text"][:400]) for e in ev] for _, ev in evs])
         checks = diagnose.check(backend, review, draft, concerns, evidence=[t for t, _ in evs], precs=precs) if setting == "B" else []
-        for c in checks: c["pointers"] = pointers(manuscript, c.get("quote") or "")
+        # major / minor tag per concern (one call per review, kept on the concerns so later rounds that reuse them do not call again);
+        # the UI groups concerns by it, and sim_extra already marks [major] / [minor] when the tag is present
+        if checks and any("major" not in c for c in concerns):
+            try: tag_severity(backend, review, concerns)
+            except Exception: pass
+        for i, c in enumerate(checks):
+            c["pointers"] = pointers(manuscript, c.get("quote") or "")
+            if i < len(concerns) and "major" in concerns[i]: c["severity"] = "major" if concerns[i]["major"] else "minor"
         # flips compare concern by concern, so only when this round checks the same concerns as the earlier one
         same = bool(reused) or not hist
         flips = [] if not same else [dict(concern=i, before=prev["status"][i], after=c["status"]) for i, c in enumerate(checks)
