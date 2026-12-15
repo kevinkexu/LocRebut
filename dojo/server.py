@@ -27,7 +27,47 @@ def _ok(v):
 
 PUBLIC = os.environ.get("RD_PUBLIC") == "1"
 MAX_BODY = 2_000_000
-MAX_PDF = 40_000_000
+MAX_PDF = 20_000_000          # bytes
+MAX_PAGES = 60
+PARSE_TIMEOUT = 90            # seconds for the pypdf fallback (MinerU has its own)
+UP_WINDOW, UP_MAX = 600, 12   # uploads per client per 10 minutes
+_UP, _UP_LOCK = {}, __import__("threading").Lock()
+_PARSE_SLOTS = __import__("threading").BoundedSemaphore(2)
+
+class Reject(ValueError): pass
+
+def check_pdf(data):
+    """Only well-formed, unencrypted PDFs of at most MAX_PAGES pages. Raises Reject with a message for the page."""
+    if data[:5] != b"%PDF-": raise Reject("This file is not a PDF. Upload the paper as a PDF file.")
+    if b"%%EOF" not in data[-2048:]: raise Reject("This PDF looks truncated or damaged. Export it again and retry.")
+    import io
+    from pypdf import PdfReader
+    try: r = PdfReader(io.BytesIO(data), strict=False)
+    except Exception: raise Reject("This PDF could not be read. Export it again and retry.")
+    if r.is_encrypted: raise Reject("This PDF is password-protected. Upload an unprotected copy.")
+    try: n = len(r.pages)
+    except Exception: raise Reject("This PDF could not be read. Export it again and retry.")
+    if n == 0: raise Reject("This PDF has no pages.")
+    if n > MAX_PAGES: raise Reject(f"This PDF has {n} pages. The limit is {MAX_PAGES}; upload the paper without long supplementary material.")
+
+def rate_ok(client):
+    import time
+    now = time.time()
+    with _UP_LOCK:
+        q = [t for t in _UP.get(client, []) if now - t < UP_WINDOW]
+        if len(q) >= UP_MAX: _UP[client] = q; return False
+        q.append(now); _UP[client] = q
+        if len(_UP) > 5000: _UP.clear()
+    return True
+
+def parse_limited(data):
+    """parse_pdf with at most two parses at a time and a time limit."""
+    import concurrent.futures as cf
+    if not _PARSE_SLOTS.acquire(timeout=30): raise Reject("The server is busy reading other papers. Retry in a minute.")
+    ex = cf.ThreadPoolExecutor(1)
+    try: return ex.submit(parse_pdf, data).result(timeout=PARSE_TIMEOUT if not MINERU else 1900)
+    except cf.TimeoutError: raise Reject("Reading this PDF took too long. Try a smaller file.")
+    finally: ex.shutdown(wait=False); _PARSE_SLOTS.release()
 MINERU = os.environ.get("RD_MINERU", "")   # path of `mineru-kit`; set on the local full version, empty on the CPU Space (pypdf fallback)
 _MS, _MS_LOCK = {}, __import__("threading").Lock()   # manuscript_id -> Manuscript, parsed once per upload, kept in memory only
 MS_DIR = os.environ.get("RD_SAMPLES_MS", os.path.join(os.path.dirname(__file__), "..", "assets", "samples_ms"))   # pre-parsed MinerU samples
@@ -109,22 +149,30 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_POST(self):
         if not self._authed(): return
-        if self.path == "/api/manuscript":   # raw PDF bytes in the body
+        if self.path == "/api/manuscript":   # raw PDF bytes in the body; kept in memory only, never written under a user-given name
             try:
-                n = int(self.headers.get("Content-Length", 0))
-                if not 0 < n <= MAX_PDF: raise ValueError("PDF missing or larger than 40 MB")
-                data = self.rfile.read(n)
-                if data[:4] != b"%PDF": raise ValueError("not a PDF file")
+                try: n = int(self.headers.get("Content-Length") or 0)
+                except ValueError: n = 0
+                if n <= 0: raise Reject("The upload was empty.")
+                if n > MAX_PDF: self.close_connection = True; raise Reject(f"This PDF is larger than {MAX_PDF // 1_000_000} MB.")   # not read at all
+                data = self.rfile.read(n)   # at most MAX_PDF bytes, read before any answer so the client sees the message
+                if len(data) != n: raise Reject("The upload was cut off. Retry.")
+                ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if ctype != "application/pdf": raise Reject("Only PDF files can be uploaded.")
+                client = (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[0].strip()
+                if not rate_ok(client): raise Reject("Too many uploads in a short time. Wait a few minutes and retry.")
+                check_pdf(data)
                 mid = hashlib.sha256(data).hexdigest()[:24]
                 with _MS_LOCK: ms = _MS.get(mid)
                 if ms is None:
-                    ms, _ = parse_pdf(data)
-                    if not ms.chunks: raise ValueError("no text could be read from this PDF")
+                    ms, _ = parse_limited(data)
+                    if not ms.chunks: raise Reject("No text could be read from this PDF. Scanned PDFs without a text layer are not supported.")
                     with _MS_LOCK:
                         _MS[mid] = ms
                         while len(_MS) > 200: _MS.pop(next(iter(_MS)))
                 return self._json(200, ms_summary(mid, ms))
-            except Exception as e: return self._json(400, {"error": str(e)[:300]})
+            except Reject as e: return self._json(400, {"error": str(e)[:300]})
+            except Exception: return self._json(400, {"error": "This PDF could not be read. Export it again and retry."})
         try: d = self._body()
         except Exception as e: return self._json(400, {"error": repr(e)})
         if self.path == "/api/models":      # list the models behind a custom endpoint

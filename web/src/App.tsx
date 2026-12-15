@@ -77,11 +77,17 @@ export default function App() {
   const scroller = useRef<HTMLDivElement>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
   const uploadPdf = async (f: File) => {
-    setMsBusy(true); setMsErr(''); setMs(null)
+    setMsErr('')
+    // checked here for a quick message; the server checks again
+    const bad = !/\.pdf$/i.test(f.name) || (f.type && f.type !== 'application/pdf') ? t('pdfOnly')
+      : f.size > 20e6 ? t('pdfTooBig') : f.size === 0 ? t('pdfOnly')
+      : new TextDecoder().decode(await f.slice(0, 5).arrayBuffer()) !== '%PDF-' ? t('pdfOnly') : ''
+    if (bad) { setMsErr(bad); return }
+    setMsBusy(true); setMs(null)
     try {
       const j = await (await fetch('/api/manuscript', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: f })).json()
       if (j.error) throw new Error(j.error)
-      setMs({ ...j, name: f.name })
+      setMs({ ...j, name: f.name.replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, 80) })
     } catch (e: any) { setMsErr(t('msFail', { e: e.message || String(e) })) }
     setMsBusy(false)
   }
@@ -302,7 +308,7 @@ export default function App() {
     <Ctx.Provider value={ctx}>
       <div className="flex h-full" style={{ ['--cw' as any]: WIDTH[S.width] }}
         onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDrag(true) } }} onDragLeave={e => { if (e.currentTarget === e.target) setDrag(false) }}
-        onDrop={e => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) readFile(f) }}>
+        onDrop={e => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (!f) return; if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') uploadPdf(f); else if (/\.(txt|md|text)$/i.test(f.name) || f.type.startsWith('text/')) readFile(f); else setMsErr(t('pdfOnly')) }}>
         <div className="aurora" aria-hidden><i /><i /><i /><i /><i /><i /><i /></div>
         <div className="scrim" data-open={side} onClick={() => setSide(false)} />
         <aside className="side" data-open={side} inert={!side}>
