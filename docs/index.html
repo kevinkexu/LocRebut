@@ -200,7 +200,7 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
   <p>A run takes three inputs, all required: the review, your draft reply and your paper as a PDF. The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with MinerU, so tables, figures and sections are read in full, and their own discussions are left out of the precedents. A PDF you upload to the online demo is read as plain text, and the page says so.</p>
 </div>
 <figure class="wide">
-  <div class="figscroll"><a href="assets/system.png"><img src="assets/system.png" width="2400" height="1110" style="display:block;width:100%;height:auto" alt="The review is split into concerns. For each concern, one lane retrieves precedents (Precedent Retrieval) and the other judges whether the reply will satisfy the reviewer (Coverage and Citation Verification, then Rebuttal Outcome Prediction). The author revises and runs the next round."></a></div>
+  <div class="figscroll"><a href="assets/system.png"><img src="assets/system.png" width="2754" height="1643" style="display:block;width:100%;height:auto" alt="Review Point Extraction splits the review into concerns. For each concern, Precedent Retrieval finds how similar concerns fared among 365,776 records. Rebuttal Outcome Prediction first runs Coverage and Citation Verification on the draft reply against the paper, then an evaluation method, by direct judgment or reviewer simulation, gives the resolution and the score-increase probability. The author revises the reply over revision rounds."></a></div>
   <figcaption>Figure 1. The two jobs Rebuttal Dojo runs for every concern of the review, and the revision rounds around them.</figcaption>
 </figure>
 <div class="col">

@@ -30,7 +30,7 @@
 
 ## How it works
 
-<p align="center"><img src="assets/system.png" width="100%" alt="The review is split into concerns. For each concern, one lane retrieves precedents (Precedent Retrieval) and the other judges whether the reply will satisfy the reviewer (Coverage and Citation Verification, then Rebuttal Outcome Prediction). The author revises and runs the next round."></p>
+<p align="center"><img src="assets/system.png" width="100%" alt="Review Point Extraction splits the review into concerns. For each concern, Precedent Retrieval finds how similar concerns fared among 365,776 records. Rebuttal Outcome Prediction first runs Coverage and Citation Verification on the draft reply against the paper, then an evaluation method, by direct judgment or reviewer simulation, gives the resolution and the score-increase probability. The author revises the reply over revision rounds."></p>
 
 A run takes three inputs, all required: the review, your draft reply and the paper PDF. **Review Point Extraction** turns the review into concerns, each with its type and a major or minor tag. Then two jobs run for every concern.
 
