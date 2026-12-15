@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { PopoverTrigger } from '@ui-sdk/react/popover'
 import { GlassPopover, GlassPopoverContent } from './components/liquid-glass/glass-popover'
 import { Sheet, useNarrow } from './Sheet'
@@ -25,34 +26,40 @@ export const ModeIcon = ({ name, s = 16 }: { name: string; s?: number }) => <svg
 export function ModePicker({ modes, value, onChange, open, setOpen }: { modes: Mode[]; value: string; onChange: (n: string) => void; open: boolean; setOpen: (o: boolean) => void }) {
   const narrow = useNarrow()
   const { t } = useI()
+  const [cmp, setCmp] = useState(false)
+  useEffect(() => { if (!open) setCmp(false) }, [open])
   if (!modes || modes.length < 2) return null
   const cur = modes.find(m => m.name === value) || modes.find(m => m.default) || modes[0]
   const has = (k: string) => t(k) !== k
+  const CHK = new Set(['outcome_judge', 'calibrated_panel'])
   const row = (m: Mode) => {
     const on = m.name === cur.name
-    const facts = has('mw_' + m.name)
-    return <button key={m.name} role="option" aria-selected={on} className={`mode-card ${on ? 'on' : ''}`} onClick={() => { onChange(m.name); setOpen(false) }}>
-      <span className="flex items-center gap-2"><span className={on ? 'text-ink' : 'text-ink3'}><ModeIcon name={m.name} /></span>
-        <span className="font-semibold">{m.label}</span>{m.default && <span className="pill r !py-0 !text-[0.6875rem]">{t('modeDefault')}</span>}
-        <span className={`ml-auto w-4 shrink-0 text-acc ${on ? '' : 'invisible'}`}><Icon n="check" s={15} /></span></span>
-      {facts ? <span className="mode-facts">
-        <b>{t('f_who')}</b><span>{t('mw_' + m.name)}</span>
-        <b>{t('f_reads')}</b><span>{t('mr_' + m.name)}{has('mrx_' + m.name) && <em> {t('mrx_' + m.name)}</em>}</span>
-        <b>{t('f_gives')}</b><span>{t('mg_' + m.name)}</span>
-      </span> : <span className="mt-1 block text-[0.75rem] leading-snug text-ink2">{m.doc}</span>}
+    return <button key={m.name} role="option" aria-selected={on} className={`mode-row ${on ? 'on' : ''}`} onClick={() => { onChange(m.name); setOpen(false) }}>
+      <span className="mode-ic"><ModeIcon name={m.name} s={16} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"><span className="font-semibold">{m.label}</span>{m.default && <span className="mode-def">{t('modeDefault')}</span>}</span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.75rem] leading-snug text-ink2">{has('ml_' + m.name) ? t('ml_' + m.name) : m.doc}{CHK.has(m.name) && <span className="mode-chk">{t('chipChecks')}</span>}</span>
+      </span>
+      <span className={`w-4 shrink-0 text-acc ${on ? '' : 'invisible'}`}><Icon n="check" s={15} /></span>
     </button>
   }
   const groups = (['direct', 'sim'] as const).map(g => ({ g, ms: modes.filter(m => modeGroup(m.name) === g) })).filter(x => x.ms.length)
+  const known = modes.filter(m => has('tw_' + m.name))
+  const table = <div className="px-3 pb-3 pt-2">
+    <button className="linkbtn mb-2 inline-flex items-center gap-1 text-[0.8125rem]" onClick={() => setCmp(false)}><Icon n="chevron-down" s={14} style={{ transform: 'rotate(90deg)' }} />{t('cmpBack')}</button>
+    <table className="mode-cmp"><thead><tr><th>{t('cmpMethod')}</th><th>{t('f_who')}</th><th>{t('f_reads')}</th><th>{t('f_gives')}</th></tr></thead>
+      <tbody>{known.map(m => <tr key={m.name}><td>{m.label}</td><td>{t('tw_' + m.name)}</td><td>{t('tr_' + m.name)}</td><td>{t('tg_' + m.name)}</td></tr>)}</tbody></table>
+  </div>
   const body = <>
         <div className="text-ink">
           <div className="border-b border-line px-4 py-3"><div className="text-[0.9375rem] font-semibold">{t('judgeMode')}</div></div>
-          <div className="scroll max-h-[min(36rem,calc(100vh-10rem))] overflow-y-auto px-2.5 pb-2.5" role="listbox" aria-label={t('judgeMode')}>
-            {groups.map(({ g, ms }) => <div key={g} className="pt-3">
-              <div className="px-1.5 text-[0.75rem] font-semibold text-ink2">{t('grp_' + g)}</div>
-              <div className="mb-1.5 px-1.5 text-[0.71875rem] leading-snug text-ink3">{t('grp_' + g + '_sub')}</div>
-              <div className="flex flex-col gap-1.5">{ms.map(row)}</div>
+          {cmp ? table : <div className="scroll max-h-[min(36rem,calc(100vh-10rem))] overflow-y-auto px-2 pb-2" role="listbox" aria-label={t('judgeMode')}>
+            {groups.map(({ g, ms }) => <div key={g} className="pt-2.5">
+              <div className="px-2.5 pb-1 text-[0.71875rem] font-semibold text-ink3">{t('grp_' + g)}</div>
+              <div className="flex flex-col gap-0.5">{ms.map(row)}</div>
             </div>)}
-          </div>
+            {known.length > 1 && <div className="mx-1 mt-2 border-t border-line px-1.5 pt-2.5"><button className="linkbtn inline-flex items-center gap-1 text-[0.8125rem]" onClick={() => setCmp(true)}><svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 16.5v-5M12 8h.01" /></svg>{t('cmpLink')}</button></div>}
+          </div>}
         </div>
       </>
   return (

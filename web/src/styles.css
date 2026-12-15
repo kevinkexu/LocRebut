@@ -400,3 +400,19 @@ html, body { overflow-x: clip; }
 .mode-facts em { font-style: normal; font-weight: 600; color: var(--ink); }
 /* result-card header: long chips (e.g. the English score-increase chip) wrap inside instead of running under the title on phones */
 .panel-head .pill { white-space: normal; text-align: center; line-height: 1.3; padding-top: 4px; padding-bottom: 4px; }
+/* evaluation-method menu, version A (Ke 12-15 12:22): icon tile, name, one line, a Dojo-checks chip; details live in the comparison table */
+.mode-row { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; border-radius: 12px; padding: 8px 10px; font-size: 0.875rem; color: var(--ink); background: transparent; cursor: pointer; transition: background .12s; touch-action: manipulation; }
+@media (hover: hover) { .mode-row:hover { background: var(--g-pill); } }
+.mode-row.on { background: var(--g-on); box-shadow: var(--g-pshadow); }
+.mode-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; color: var(--ink3); background: rgba(15,23,42,.04); border: 1px solid rgba(15,23,42,.06); }
+.mode-row.on .mode-ic { color: var(--acc); background: color-mix(in srgb, var(--acc) 12%, transparent); border-color: transparent; }
+.mode-def { font-size: 0.65625rem; font-weight: 600; line-height: 1.5; color: var(--ink2); background: rgba(15,23,42,.06); border-radius: 999px; padding: 0 7px; }
+.mode-chk { font-size: 0.65625rem; font-weight: 600; line-height: 1.5; color: #1d4ed8; background: rgba(59,130,246,.1); border: 1px solid rgba(59,130,246,.2); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+[data-theme=dark] .mode-ic { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.08); }
+[data-theme=dark] .mode-def { background: rgba(255,255,255,.08); }
+[data-theme=dark] .mode-chk { color: #93c5fd; background: rgba(59,130,246,.16); border-color: rgba(59,130,246,.3); }
+.mode-cmp { width: 100%; border-collapse: collapse; font-size: 0.71875rem; line-height: 1.35; color: var(--ink2); }
+.mode-cmp th { text-align: left; font-weight: 600; color: var(--ink3); padding: 4px 6px 6px; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+.mode-cmp td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.mode-cmp tr:last-child td { border-bottom: 0; }
+.mode-cmp td:first-child { font-weight: 600; color: var(--ink); }
