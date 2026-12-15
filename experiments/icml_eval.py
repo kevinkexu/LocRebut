@@ -247,8 +247,9 @@ ADAPT_OUT = ("\n\n## Added output section (for this evaluation)\nAfter the revie
              "Raise probability: <integer 0-100>  # probability that you raise your overall score after the response")
 
 def _parse_adapted(t):
-    m = re.search(r"Resolution:\s*\**\s*(fully_resolved|partially_resolved_or_unresolved|partially_resolved)(?![A-Za-z_])", t or "")
-    q = re.search(r"Raise probability:\s*\**\s*(\d{1,3})(?![\d.])", t or "")
+    # also accept the two lines written as JSON keys ("Resolution": "fully_resolved"), which some models (Qwen4) do
+    m = re.search(r"Resolution\"?:\s*\**\s*\"?(fully_resolved|partially_resolved_or_unresolved|partially_resolved)(?![A-Za-z_])", t or "")
+    q = re.search(r"Raise probability\"?:\s*\**\s*\"?(\d{1,3})(?![\d.])", t or "")
     p = int(q.group(1)) if q else None
     return dict(res=m.group(1) if m else None, prob=p / 100 if p is not None and p <= 100 else None, text=t or "")   # text: shown by the app only
 

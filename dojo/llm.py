@@ -149,6 +149,8 @@ def _backend_call(backend, messages, max_tokens, temperature, think, sample=0):
     raise ValueError(backend)
 
 def chat(backend, messages, max_tokens=800, temperature=0.0, think=False, sample=0, retries=6):
+    if backend == "qwen":   # Qwen4 often writes a short prose rationale before its JSON, so a 200-token cap cuts the JSON off: same floor for every method
+        max_tokens = max(max_tokens, int(os.environ.get("QWEN_MIN_TOKENS", "800")))
     params = dict(max_tokens=max_tokens, temperature=temperature, think=think, sample=sample)
     conn = backend.startswith("conn:")
     live = conn or os.environ.get("RD_NO_CACHE") == "1"   # user-supplied endpoints and shared deployments keep nothing on disk
