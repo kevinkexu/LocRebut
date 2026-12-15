@@ -206,7 +206,7 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 <div class="col">
   <p><b>Concern Splitting.</b> The review is split into concerns, each with its type and a major or minor tag.</p>
   <p><b>Showing How Similar Concerns Were Answered.</b> The Precedents panel returns five precedents per concern from the library, each with the authors’ reply, whether the reviewer then raised the score, and a link to the discussion. This job reads only the review.</p>
-  <p><b>Judging Whether the Reply Will Satisfy the Reviewer.</b> The Grounding Check marks every concern answered, partly answered or not answered, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites. A location your paper does not have is flagged. The Readiness step then reads the whole draft and judges whether the reviewer will be satisfied, as fully resolved, partially resolved or unresolved, with a raise probability. You choose the mode: Grounded Critic (default), Cold-Read Critic, Mock Committee, AgentReview or Single-Pass Reviewer. Another method can be registered in <code>dojo/simulate.py</code>.</p>
+  <p><b>Judging Whether the Reply Will Satisfy the Reviewer.</b> The Grounding Check marks every concern answered, partly answered or not answered, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites. A location your paper does not have is flagged. The Readiness step then reads the whole draft and judges whether the reviewer will be satisfied, as fully resolved, partially resolved or unresolved, with a raise probability. You choose the mode: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge, Multi-Agent Debate, AgentReview or Single-LLM Reviewer. Another method can be registered in <code>dojo/simulate.py</code>.</p>
 </div>
 <div class="col">
   <h2 id="rounds">Draft rounds</h2>
@@ -220,13 +220,13 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
   <figcaption>Figure 2. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different Readiness modes. Left, the draft rounds. Right, the grounding check of the authors' reply, with major concerns first.</figcaption>
 </figure>
 <figure class="col">
-  <img src="assets/card-sim.jpg" width="1144" height="914" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The readiness card of a round judged by the Mock Committee: the area chair's decision, then the member who role-plays the reviewer and the one who argues the authors' side">
-  <figcaption>Figure 3. The Readiness card of the same example judged by the Mock Committee.</figcaption>
+  <img src="assets/card-sim.jpg" width="1144" height="914" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The readiness card of a round judged by Multi-Agent Debate: the area chair's decision, then the member who role-plays the reviewer and the one who argues the authors' side">
+  <figcaption>Figure 3. The Readiness card of the same example judged by Multi-Agent Debate.</figcaption>
 </figure>
 
 <div class="col">
   <h2 id="results">Results</h2>
-  <p>Fused retrieval finds the best precedents on concerns from conferences later than the library, and on 763 ICML 2026 review–reply pairs labeled with the reviewer’s own rebuttal acknowledgement, Rebuttal Dojo with the Grounded Critic reaches the highest macro-F1 on both models. All numbers are percentages.</p>
+  <p>Fused retrieval finds the best precedents on concerns from conferences later than the library, and on 763 ICML 2026 review–reply pairs labeled with the reviewer’s own rebuttal acknowledgement, Rebuttal Dojo with LLM-as-a-Judge + Checks reaches the highest macro-F1 on both models. All numbers are percentages.</p>
   <div class="tscroll"><table>
     <caption>Table 1. Precedent retrieval on 150 concerns per venue.</caption>
     <thead><tr class="grp"><th></th><th colspan="2">ICLR 2026</th><th colspan="2">NeurIPS 2026</th></tr><tr><th>Retriever</th><th>nDCG@5</th><th>Success@5</th><th>nDCG@5</th><th>Success@5</th></tr></thead>
@@ -243,15 +243,15 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
     <thead><tr><th>Method</th><th>Macro-F1</th><th>QWK</th><th>Raise AUROC</th></tr></thead>
     <tbody>
       <tr class="group"><td colspan="4">DeepSeek V4.1 Flash</td></tr>
-      <tr><td>Single-Pass Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td></tr>
+      <tr><td>Single-LLM Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td></tr>
       <tr><td>AgentReview</td><td>34.1</td><td>14.7</td><td>55.1</td></tr>
-      <tr><td>Cold-Read Critic</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td></tr>
-      <tr><td>Rebuttal Dojo with Grounded Critic</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td></tr>
+      <tr><td>LLM-as-a-Judge</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td></tr>
+      <tr><td>Rebuttal Dojo with LLM-as-a-Judge + Checks</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td></tr>
       <tr class="group"><td colspan="4">GPT-6 Luna</td></tr>
-      <tr><td>Single-Pass Reviewer</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td></tr>
+      <tr><td>Single-LLM Reviewer</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td></tr>
       <tr><td>AgentReview</td><td>25.0</td><td>9.5</td><td>48.6</td></tr>
-      <tr><td>Cold-Read Critic</td><td>31.4</td><td>13.9</td><td>46.4</td></tr>
-      <tr><td>Rebuttal Dojo with Grounded Critic</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td></tr>
+      <tr><td>LLM-as-a-Judge</td><td>31.4</td><td>13.9</td><td>46.4</td></tr>
+      <tr><td>Rebuttal Dojo with LLM-as-a-Judge + Checks</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td></tr>
     </tbody>
   </table></div>
 </div>

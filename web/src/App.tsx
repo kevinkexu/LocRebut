@@ -252,7 +252,6 @@ export default function App() {
     {unchanged && <span className="text-[0.8125rem] text-ink3">{t('editToRun', { n: nextRound })}</span>}
     {latest && !unchanged && <button className="linkbtn text-[0.8125rem]" onClick={() => setInput(latest.draft)}>{t('resetTo', { n: turns.length })}</button>}
   </div> : null
-  const demoNote = !followUp && exSel && draft.trim() && draft.trim() === exSel.draft?.trim() ? <p className="m-0 px-2 pt-1 text-[0.8125rem] text-ink3">{t('demoDraftNote')}</p> : null
   const pdfInput = <input ref={pdfRef} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) uploadPdf(f); e.target.value = '' }} />
   const pdfPicker = ms && !msBusy ? <div className="paper-row">{pdfInput}
     <Icon n="book" s={18} className="shrink-0 text-ink3" />
@@ -281,7 +280,7 @@ export default function App() {
     <Lens className="composer rise w-full !rounded-[1.75rem] p-3" bezel={28} blur={16}>
       <div className="pair">
         <label><span className="lbl">{t('reviewLabel')}</span><textarea ref={taRef} autoFocus className="fld scroll" value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKey} placeholder={t('phReview')} spellCheck={false} /></label>
-        <label><span className="lbl">{t('draftReply')}</span><textarea className="fld scroll" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} />{demoNote}</label>
+        <label><span className="lbl">{t('draftReply')}</span><textarea className="fld scroll" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} /></label>
       </div>
       <div className="mt-2 border-t border-line pt-2">{pdfPicker}</div>
       <div className="mt-2 flex items-center justify-end gap-2">{missNote}{modelBtn}{sendBtn}</div>
@@ -306,7 +305,6 @@ export default function App() {
       {!followUp && <div className="rise mt-2 border-t border-line pt-2">
         <div className="lbl mb-1 px-2">{t('draftReply')}</div>
         <AutoTA maxH={13} className="fld" rows={2} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} />
-        {demoNote}
       </div>}
       {(!compact || dockPin) && <div className={`mt-1.5 flex flex-wrap items-center gap-2 ${phone ? 'ctl-dock' : ''}`}>
         {!followUp ? pdfPicker : chat?.ms && <div className="hidden min-w-0 sm:block">{msInfo(chat.ms)}</div>}
@@ -331,7 +329,6 @@ export default function App() {
       <Lens className="composer rise w-full !rounded-[1.25rem] p-3" bezel={22} blur={16}>
         <div className="card-head"><span className="lbl">{t('draftReply')}</span>{fold(draftOpen2, setDraftOpen2, draft, phone ? 200 : 360)}</div>
         <AutoTA maxH={draftOpen2 ? 40 : phone ? 6 : 10} className={`fld ${!draftOpen2 && draft.length > (phone ? 200 : 360) ? "fld-fade" : ""}`} rows={2} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} aria-label={t('draftReply')} />
-        {demoNote}
       </Lens>
       <Lens className="composer rise w-full !rounded-[1.25rem] px-3 py-2.5" bezel={22} blur={16}>{pdfPicker}</Lens>
       <div className="ctl-bar">{missNote}{modelBtn}{sendBtn}</div>

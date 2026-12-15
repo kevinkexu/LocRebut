@@ -194,7 +194,6 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
       {pointers.length > 0 && <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink2"><span>{tt('replyCites')}</span>
         {pointers.map((p: any, i: number) => <span key={i} className={`pill ${p.exists === false ? 'x' : p.exists ? 'r' : ''}`} title={p.exists === false ? tt('ptrMissingTip') : p.exists == null ? tt('ptrUnknownTip') : tt('ptrFoundTip')}>{p.exists === false ? '✕ ' : p.exists ? '✓ ' : '? '}{ptrLoc(p)}</span>)}
       </div>}
-      {parser && parser !== 'mineru' && <p className="mt-2 mb-0 text-[0.8125rem] text-ink3">{tt('textOnlyNote')}</p>}
       {(() => {
         const grouped = checks.some((c: any) => c.severity)
         const row = (c: any) => {
@@ -346,13 +345,13 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
       <div className="flex justify-end">
         <div className="glass rise user-turn w-full max-w-[90%] px-5 py-4">
           {t.followUp
-            ? <><div className="lbl mb-2">{tt('roundReply', { n: t.round })}{t.source && <span className="ml-2 normal-case">· {tt('src_' + t.source)}</span>}</div><div className="scroll fld-fade max-h-56 overflow-y-auto whitespace-pre-wrap text-[0.9375rem] leading-[1.7]">{t.draft}</div>{onEdit && <button className="linkbtn mt-2 text-[0.8125rem]" onClick={onEdit}>{tt('editRerun')}</button>}</>
+            ? <><div className="lbl mb-2">{tt('roundReply', { n: t.round })}{t.source && t.source !== 'demo' && <span className="ml-2 normal-case">· {tt('src_' + t.source)}</span>}</div><div className="scroll fld-fade max-h-56 overflow-y-auto whitespace-pre-wrap text-[0.9375rem] leading-[1.7]">{t.draft}</div>{onEdit && <button className="linkbtn mt-2 text-[0.8125rem]" onClick={onEdit}>{tt('editRerun')}</button>}</>
             : <>
               <div className="lbl mb-1.5">{tt('reviewLabel')}</div>
               <div className={t.review.length > 600 && !revOpen ? 'rev-fold' : ''}>{reviewText}</div>
               {t.review.length > 600 && <button className="prec-more mt-1" aria-expanded={revOpen} onClick={() => setRevOpen(!revOpen)}>{revOpen ? tt('less') : tt('expand')}{chev(revOpen)}</button>}
               {t.hasDraft && <div className="mt-3 border-t border-line pt-2.5">
-                <button className="prec-more" aria-expanded={draftOpen} onClick={() => setDraftOpen(!draftOpen)}>{tt('roundReply', { n: t.round })}{t.source && ' · ' + tt('src_' + t.source)}{chev(draftOpen)}</button>
+                <button className="prec-more" aria-expanded={draftOpen} onClick={() => setDraftOpen(!draftOpen)}>{tt('roundReply', { n: t.round })}{t.source && t.source !== 'demo' && ' · ' + tt('src_' + t.source)}{chev(draftOpen)}</button>
                 {draftOpen && <div className="scroll rise mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap text-[0.875rem] leading-[1.7]">{t.draft}</div>}
                 {draftOpen && onEdit && <button className="linkbtn mt-2 text-[0.8125rem]" onClick={onEdit}>{tt('editRerun')}</button>}
               </div>}

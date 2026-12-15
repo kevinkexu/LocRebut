@@ -31,7 +31,7 @@ def my_method(backend, review, reply, concerns, flat, checks, evidence_texts, hi
 
 where `checks` are the per-concern verdicts of the grounding check, `evidence_texts` the passages of the paper for each concern, `flat` the precedents, `manuscript` the parsed paper, and `history` the earlier rounds of this discussion (up to three; each with the reply, the per-concern status, the chance of a raise, the verdict and the mode). A mode registered with `kind="panel"` may also return `"panel": {name: {"prob": p, "reaction": text}}`, which the page shows under the verdict. Modules named in `RD_SIM_PLUGINS` are imported at start, so a method can live outside this repository.
 
-The built-in critics are `outcome_judge` (Grounded Critic, default), `whole_paper` (Cold-Read Critic), `calibrated_panel` (Mock Committee), `agentreview` (AgentReview) and `liang` (Single-Pass Reviewer, the method of Liang et al., 2024). The registry keys stay as they are so the evaluation code keeps working. Their prompts are those of `experiments/icml_eval.py`, so the app and the evaluation run the same code.
+The built-in modes are `outcome_judge` (LLM-as-a-Judge + Checks, default), `whole_paper` (LLM-as-a-Judge), `calibrated_panel` (Multi-Agent Debate), `agentreview` (AgentReview) and `liang` (Single-LLM Reviewer, the method of Liang et al., 2024). The registry keys stay as they are so the evaluation code keeps working. Their prompts are those of `experiments/icml_eval.py`, so the app and the evaluation run the same code.
 
 `GET /api/modules` lists the slots, the active configuration and every registered implementation. The `start` event of each run carries the chosen implementation names, and every web run is appended to `web_runs.jsonl` together with its configuration.
 

@@ -202,7 +202,7 @@ def _whole_paper(backend, review, reply, concerns, flat, checks, evidence_texts,
 
 @register("liang", "Liang et al. (2024) single-LLM reviewer, adapted to read the reply: paper, review and reply only.")
 def _liang(backend, review, reply, concerns, flat, checks, evidence_texts, history, cfg, this_round=1, manuscript=None, title="", **kw):
-    return _run("sim_liang", set(), backend, review, reply, concerns, flat, checks, evidence_texts, history, manuscript, title, advisory=False, who="Single-Pass Reviewer")
+    return _run("sim_liang", set(), backend, review, reply, concerns, flat, checks, evidence_texts, history, manuscript, title, advisory=False, who="Single-LLM Reviewer")
 
 @register("agentreview", "AgentReview (EMNLP 2024) Phase III reviewer update, given the real reply: paper, review and reply only.")
 def _agentreview(backend, review, reply, concerns, flat, checks, evidence_texts, history, cfg, this_round=1, manuscript=None, title="", **kw):
@@ -215,11 +215,11 @@ def _calibrated_panel(backend, review, reply, concerns, flat, checks, evidence_t
 
 # the mode menu of the page, best first (the evaluation's ranking; no scores are shown)
 for _n, _label, _tag, _doc, _order, _kind in [
-    ("outcome_judge", "Grounded Critic", "", "Reads the paper, the review, your reply and Dojo's concern-by-concern grounding check, then predicts whether the reviewer will be satisfied.", 10, "single"),
-    ("whole_paper", "Cold-Read Critic", "", "Reads only the paper, the review and your reply, without Dojo's grounding check.", 20, "single"),
-    ("calibrated_panel", "Mock Committee", "Rehearsal", "Watch a committee argue: one member role-plays your reviewer, one argues your side, and an area chair decides. It judges strictly.", 30, "panel"),
+    ("outcome_judge", "LLM-as-a-Judge + Checks", "", "Reads the paper, the review, your reply and Dojo's concern-by-concern grounding check, then predicts whether the reviewer will be satisfied.", 10, "single"),
+    ("whole_paper", "LLM-as-a-Judge", "", "Reads only the paper, the review and your reply, without Dojo's grounding check.", 20, "single"),
+    ("calibrated_panel", "Multi-Agent Debate", "Rehearsal", "Watch a committee argue: one member role-plays your reviewer, one argues your side, and an area chair decides. It judges strictly.", 30, "panel"),
     ("agentreview", "AgentReview", "", "A simulated reviewer takes on the original reviewer's persona, as in AgentReview, and updates the review and score after your reply.", 40, "single"),
-    ("liang", "Single-Pass Reviewer", "", "One simulated reviewer re-reads the paper with your reply and writes an updated review.", 50, "single")]:
+    ("liang", "Single-LLM Reviewer", "", "One simulated reviewer re-reads the paper with your reply and writes an updated review.", 50, "single")]:
     if _n in META: META[_n].update(label=_label, tag=_tag, doc=_doc, order=_order, kind=_kind)
 
 # more simulation methods: RD_SIM_PLUGINS names modules (comma separated, on the Python path) that call @register when imported

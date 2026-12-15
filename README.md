@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Draft Rounds panel, the Readiness judgment of the Grounded Critic and the Grounding Check"></a>
+  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Draft Rounds panel, the Readiness judgment by LLM-as-a-Judge + Checks and the Grounding Check"></a>
 </p>
 
 ## How it works
@@ -36,7 +36,7 @@ A run takes three inputs, all required: the review, your draft reply and the pap
 
 **Showing How Similar Concerns Were Answered.** The **Precedents** panel retrieves how authors answered similar concerns in accepted papers, five per concern, from 365,776 concern–reply records of 24,287 accepted OpenReview papers, together with whether the reviewer then raised the score. This job does not use your paper.
 
-**Judging Whether the Reply Will Satisfy the Reviewer.** The **Grounding Check** marks each concern answered, partly answered or not answered, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites in the paper. The **Readiness** step then reads the whole draft and judges whether the reviewer will be satisfied (fully resolved, partially resolved or unresolved) and how likely a score raise is. You choose the Readiness mode: Grounded Critic (default), Cold-Read Critic, Mock Committee, AgentReview or Single-Pass Reviewer. The modes are registered in `dojo/simulate.py`, so another method can be added. AgentReview follows Jin et al. (2024) and Single-Pass Reviewer follows Liang et al. (2024).
+**Judging Whether the Reply Will Satisfy the Reviewer.** The **Grounding Check** marks each concern answered, partly answered or not answered, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites in the paper. The **Readiness** step then reads the whole draft and judges whether the reviewer will be satisfied (fully resolved, partially resolved or unresolved) and how likely a score raise is. You choose the Readiness mode: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge, Multi-Agent Debate, AgentReview or Single-LLM Reviewer. The modes are registered in `dojo/simulate.py`, so another method can be added. AgentReview follows Jin et al. (2024) and Single-LLM Reviewer follows Liang et al. (2024).
 
 **Draft Rounds.** You revise the reply and run the next round. The same concerns are checked again, a grid shows how each concern moved across rounds, and the Readiness step sees the earlier rounds.
 
@@ -95,10 +95,10 @@ All numbers are percentages.
 
 | Method | DeepSeek V4.1 Flash Macro-F1 | QWK | Raise AUROC | GPT-6 Luna Macro-F1 | QWK | Raise AUROC |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|
-| Single-Pass Reviewer | 17.3 | 4.0 | 47.2 | 15.7 | 1.6 | **54.3** |
+| Single-LLM Reviewer | 17.3 | 4.0 | 47.2 | 15.7 | 1.6 | **54.3** |
 | AgentReview | 34.1 | 14.7 | 55.1 | 25.0 | 9.5 | 48.6 |
-| Cold-Read Critic | 34.1 | **25.0** | **61.4** | 31.4 | 13.9 | 46.4 |
-| Rebuttal Dojo with Grounded Critic | **35.9** | 18.9 | 57.3 | **32.4** | **17.7** | 47.7 |
+| LLM-as-a-Judge | 34.1 | **25.0** | **61.4** | 31.4 | 13.9 | 46.4 |
+| Rebuttal Dojo with LLM-as-a-Judge + Checks | **35.9** | 18.9 | 57.3 | **32.4** | **17.7** | 47.7 |
 
 ## Reproduce the experiments
 
