@@ -4,7 +4,7 @@ Same prompts and retrieval as the evaluated system (agents.py, retrieve.py); the
 import os, sys, json, re, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
-from llm import chat, parse_json, REPLY_MAX, REVIEW_MAX
+from llm import chat, parse_json, REPLY_MAX, REVIEW_MAX, check_offline
 import rubric
 import registry as R
 from agents import reviewer_messages, ac_messages, prob, PERSONAS, prec_summary
@@ -56,6 +56,7 @@ def retrieve(query, k=5, method="hybrid_rerank", url=None, exclude_papers=None):
     q = dict(query=query, method=method, k=k)
     if exclude_papers: q["exclude_papers"] = list(exclude_papers)
     body = json.dumps(q).encode()
+    check_offline(url or RETR_URL)   # the query is a concern from the review: offline it stays on the local network
     r = urllib.request.Request((url or RETR_URL) + "/search", data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(r, timeout=120) as resp:
         d = json.loads(resp.read().decode())

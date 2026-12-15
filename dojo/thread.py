@@ -26,6 +26,7 @@ def _forum(conf, year, paper):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", paper): raise ValueError("bad uid")
     root = os.environ.get("RD_THREADS")   # a deployment mounts the datasets here, one folder per repository, and needs no token
     if root: p = os.path.join(root, _repo(conf).split("rebuttal-")[1], conf, year, paper, "forum.json")
+    elif os.environ.get("RD_OFFLINE") == "1": raise LookupError("offline: set RD_THREADS to a local copy of the discussions")
     else:
         from huggingface_hub import hf_hub_download
         tok = os.environ.get("HF_READ_TOKEN") or os.environ.get("HF_TOKEN")

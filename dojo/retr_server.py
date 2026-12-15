@@ -3,6 +3,8 @@ Run on the GPU machine:  DOJO_ROOT=<dir with data/ and emb_units_bge-m3.npy> pyt
 POST /search  {"query": str, "method": "hybrid_rerank", "k": 5, "exclude_papers": [ids]}  ->  {"results": [unit, ...], "latency_ms": float}
 """
 import os, sys, json, argparse, time, threading
+if os.environ.get("RD_OFFLINE") == "1":   # models come from the local cache; nothing is fetched from Hugging Face
+    os.environ.setdefault("HF_HUB_OFFLINE", "1"); os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))

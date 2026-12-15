@@ -11,7 +11,7 @@ entry with the key sent along, and the server's keys are never used. RD_CUSTOM_H
 """
 import os, json, time, urllib.request, urllib.error, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
-from llm import register_conn, normalize_base, chat
+from llm import register_conn, normalize_base, chat, OFFLINE, is_local_host
 
 PRESETS_FILE = os.environ.get("RD_PRESETS", os.path.join(os.path.dirname(__file__), "presets.json"))
 ALLOW_CUSTOM = os.environ.get("RD_ALLOW_CUSTOM", "1") != "0"
@@ -40,6 +40,7 @@ class Registry:
     def __init__(self):
         self.items = {}      # name -> dict(group, backend, label, probe=(base, key) or None)
         for p in _load():
+            if OFFLINE and not (p.get("base_url") and is_local_host(urllib.parse.urlsplit(normalize_base(p["base_url"])).hostname)): continue
             if p.get("backend"): b = p["backend"]; probe = None
             else:
                 key = os.environ.get(p.get("api_key_env", ""), "") if p.get("api_key_env") else p.get("api_key", "")

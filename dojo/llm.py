@@ -11,6 +11,25 @@ Every call is cached by sha256(backend, model, messages, params) in <ROOT>/llm_c
 """
 import io, os, re, json, time, hashlib, threading, urllib.request, urllib.error, random
 from concurrent.futures import ThreadPoolExecutor
+import ipaddress, urllib.parse
+
+# RD_OFFLINE=1: every model call must go to a server on this machine or the local network, and Hugging Face libraries read only
+# their local cache. The manuscript, the review and the reply then never leave the author's network.
+OFFLINE = os.environ.get("RD_OFFLINE") == "1"
+if OFFLINE:
+    os.environ.setdefault("HF_HUB_OFFLINE", "1"); os.environ.setdefault("TRANSFORMERS_OFFLINE", "1"); os.environ.setdefault("HF_DATASETS_OFFLINE", "1")
+LOCAL_NAMES = {h.strip().lower() for h in os.environ.get("RD_LOCAL_HOSTS", "").split(",") if h.strip()}   # extra names the operator vouches for
+
+def is_local_host(host):
+    h = (host or "").strip("[]").lower()
+    if h in ("localhost",) or h.endswith((".localhost", ".local")) or h in LOCAL_NAMES: return True
+    try: ip = ipaddress.ip_address(h)
+    except ValueError: return False
+    return ip.is_loopback or ip.is_private or ip.is_link_local
+
+def check_offline(base):
+    if OFFLINE and not is_local_host(urllib.parse.urlsplit(base).hostname):
+        raise ValueError("Offline mode: only a model server on this machine or the local network can be used.")
 
 ROOT = os.environ.get("DOJO_ROOT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "exp")
 CACHE_DIR = os.path.join(ROOT, "llm_cache"); os.makedirs(CACHE_DIR, exist_ok=True)
@@ -48,6 +67,7 @@ def normalize_base(u):
 
 def register_conn(base_url, api_key, model, extra=None):
     base = normalize_base(base_url); extra = dict(extra or {})
+    check_offline(base)
     host = re.match(r"^https?://([^/:]+)", base).group(1)
     if "chat_template_kwargs" not in extra and (host in ("localhost", "::1") or host.endswith(".local") or re.match(r"^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)", host)):
         extra["chat_template_kwargs"] = {"enable_thinking": False}   # local vLLM / SGLang serve thinking models; the demo has no use for the reasoning trace
@@ -112,6 +132,7 @@ def _openai_like(base, key, model, messages, max_tokens, temperature, extra=None
     return text, d.get("usage", {})
 
 def _backend_call(backend, messages, max_tokens, temperature, think, sample=0):
+    if OFFLINE and not backend.startswith(("conn:", "local:")): raise RuntimeError(f"{backend} fatal: offline mode allows only local model servers")
     if backend.startswith("conn:"):
         c = _CONNS[backend]
         return _openai_like(c["base"], c["key"], c["model"], messages, max_tokens, temperature, extra=c["extra"])
@@ -129,6 +150,7 @@ def _backend_call(backend, messages, max_tokens, temperature, think, sample=0):
                             messages, max_tokens, temperature, extra={"provider": {"sort": "price"}, "reasoning": {"enabled": bool(think)}})  # cheapest provider
     if backend.startswith("local:"):
         base = os.environ.get("LOCAL_BASE_URL", "http://127.0.0.1:8000/v1")
+        check_offline(base)
         return _openai_like(base, os.environ.get("LOCAL_API_KEY", "EMPTY"), backend[6:], messages, max_tokens, temperature,
                             extra={"chat_template_kwargs": {"enable_thinking": bool(think)}})
     if backend == "gpt":
