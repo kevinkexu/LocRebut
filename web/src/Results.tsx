@@ -240,6 +240,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
   const [more, setMore] = useState(false)
   const [flash, setFlash] = useState('')
   const [draftOpen, setDraftOpen] = useState(false)
+  const [revOpen, setRevOpen] = useState(false)
   const [openQ, setOpenQ] = useState<Record<string, boolean>>({})
   const [panelOpen, setPanelOpen] = useState(true)
   const [crewOpen, setCrewOpen] = useState(false)   // the panel's reviewers fold under the verdict so the paper check stays near the top
@@ -340,11 +341,13 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
     <div className="space-y-4">
       {/* the user's turn */}
       <div className="flex justify-end">
-        <div className="glass rise w-full max-w-[90%] px-5 py-4">
+        <div className="glass rise user-turn w-full max-w-[90%] px-5 py-4">
           {t.followUp
-            ? <><div className="lbl mb-2">{tt('roundReply', { n: t.round })}{t.source && <span className="ml-2 normal-case">· {tt('src_' + t.source)}</span>}</div><div className="scroll max-h-56 overflow-y-auto whitespace-pre-wrap text-[0.9375rem] leading-[1.7]">{t.draft}</div>{onEdit && <button className="linkbtn mt-2 text-[0.8125rem]" onClick={onEdit}>{tt('editRerun')}</button>}</>
+            ? <><div className="lbl mb-2">{tt('roundReply', { n: t.round })}{t.source && <span className="ml-2 normal-case">· {tt('src_' + t.source)}</span>}</div><div className="scroll fld-fade max-h-56 overflow-y-auto whitespace-pre-wrap text-[0.9375rem] leading-[1.7]">{t.draft}</div>{onEdit && <button className="linkbtn mt-2 text-[0.8125rem]" onClick={onEdit}>{tt('editRerun')}</button>}</>
             : <>
-              {reviewText}
+              <div className="lbl mb-1.5">{tt('reviewLabel')}</div>
+              <div className={t.review.length > 600 && !revOpen ? 'rev-fold' : ''}>{reviewText}</div>
+              {t.review.length > 600 && <button className="prec-more mt-1" aria-expanded={revOpen} onClick={() => setRevOpen(!revOpen)}>{revOpen ? tt('less') : tt('expand')}{chev(revOpen)}</button>}
               {t.hasDraft && <div className="mt-3 border-t border-line pt-2.5">
                 <button className="prec-more" aria-expanded={draftOpen} onClick={() => setDraftOpen(!draftOpen)}>{tt('roundReply', { n: t.round })}{t.source && ' · ' + tt('src_' + t.source)}{chev(draftOpen)}</button>
                 {draftOpen && <div className="scroll rise mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap text-[0.875rem] leading-[1.7]">{t.draft}</div>}

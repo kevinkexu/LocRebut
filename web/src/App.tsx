@@ -29,6 +29,7 @@ function AutoTA({ value, maxH, tref, ...p }: React.TextareaHTMLAttributes<HTMLTe
 }
 const download = (name: string, text: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }
 
+const chev = (o: boolean, s = 12) => <Icon n="chevron-down" s={s} style={{ transform: o ? 'rotate(180deg)' : 'none', flex: 'none', transition: 'transform .2s' }} />
 export default function App() {
   const [S, setS] = useState<Settings>(loadSettings)
   const set = useCallback((p: Partial<Settings>) => setS(s => { const n = { ...s, ...p }; LS.set('rd.settings', n); return n }), [])
@@ -58,7 +59,12 @@ export default function App() {
   const [msErr, setMsErr] = useState('')
   const pdfRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
-  const [side, setSide] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768)
+  const [side, setSide] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1100)
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768)
+  useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const f = () => setPhone(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f) }, [])
+  const [revOpen, setRevOpen] = useState(false)
+  const [draftOpen2, setDraftOpen2] = useState(false)
+  const [dockPin, setDockPin] = useState(false)   // phone: the results dock shows the critic and model only while the reply is being edited
   const [renaming, setRenaming] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -145,7 +151,7 @@ export default function App() {
 
   const patchTurn = (cid: string, tid: string, p: Partial<Turn>) => setChats(cs => cs.map(c => c.id !== cid ? c : { ...c, turns: c.turns.map(x => x.id !== tid ? x : { ...x, ...p }) }))
 
-  const run = useCallback(async (retry?: { cid: string; turn: Turn }) => {
+  const run = useCallback(async (retry?: { cid: string; turn: Turn }) => { setDockPin(false);
     if (busy) return
     if (!sel.spec) { setPickOpen(true); return }
     if (keyed && !ownKey) { setKeyOpen(true); return }
@@ -235,7 +241,9 @@ export default function App() {
   const canSend = !missing.length && !busy && !msBusy && !unchanged && nextRound <= MAX_ROUND
   const missNote = !busy && missing.length > 0 && (followUp || input || draft || ms) ? <span className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-ink3">{t('missing', { x: missing.join(', ') })}</span>
     : <span className="flex-1" />
-  const msInfo = (m: Ms | null) => m ? <span className="min-w-0 text-[0.8125rem] leading-snug text-ink2"><b className="font-semibold">{m.title || m.name}</b> · {t(m.parser === 'mineru' ? 'parsedMineru' : 'parsedPypdf')} · {t('msCounts', { n: m.chunks })}{m.anchors && Object.keys(m.anchors).length > 0 ? ' · ' + Object.entries(m.anchors).filter(([k]) => ['table', 'figure', 'section'].includes(k)).map(([k, v]) => { const one = 'anc_' + k + '1'; return v === 1 && tr(S.lang, one) !== one ? t(one, { n: v }) : t('anc_' + k, { n: v }) }).join(', ') : ''}</span> : null
+  const niceTitle = (s: string) => s && s === s.toUpperCase() && /[A-Z]{3}/.test(s) ? s.toLowerCase().replace(/(^|[\s:(-])([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/\b(A|An|The|And|Or|Of|For|In|On|To|With|Can|Via|By|At|As)\b(?!$)/g, (w, _a, i) => i === 0 ? w : w.toLowerCase()) : s
+  const msStats = (m: Ms) => [t(m.parser === 'mineru' ? 'parsedMineru' : 'parsedPypdf'), t('msCounts', { n: m.chunks })].join(' · ')
+  const msInfo = (m: Ms | null) => m ? <span className="min-w-0 text-[0.8125rem] leading-snug text-ink2"><b className="font-semibold">{niceTitle(m.title || m.name)}</b> · {t(m.parser === 'mineru' ? 'parsedMineru' : 'parsedPypdf')} · {t('msCounts', { n: m.chunks })}{m.anchors && Object.keys(m.anchors).length > 0 ? ' · ' + Object.entries(m.anchors).filter(([k]) => ['table', 'figure', 'section'].includes(k)).map(([k, v]) => { const one = 'anc_' + k + '1'; return v === 1 && tr(S.lang, one) !== one ? t(one, { n: v }) : t('anc_' + k, { n: v }) }).join(', ') : ''}</span> : null
   // revision helpers under the editor: the authors' real reply as a sample next round, and going back to the last round's reply
   const ex = chat?.ex
   const reviseChips = followUp && !busy ? <div className="flex shrink-0 flex-wrap items-center gap-2 px-1 pt-2">
@@ -244,12 +252,15 @@ export default function App() {
     {latest && !unchanged && <button className="linkbtn text-[0.8125rem]" onClick={() => setInput(latest.draft)}>{t('resetTo', { n: turns.length })}</button>}
   </div> : null
   const demoNote = !followUp && exSel && draft.trim() && draft.trim() === exSel.draft?.trim() ? <p className="m-0 px-2 pt-1 text-[0.8125rem] text-ink3">{t('demoDraftNote')}</p> : null
-  const pdfPicker = <div className="flex min-w-0 flex-wrap items-center gap-2">
-    <input ref={pdfRef} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) uploadPdf(f); e.target.value = '' }} />
-    <button className={`chip ${ms ? 'on' : ''}`} disabled={msBusy} onClick={() => pdfRef.current?.click()}>{msBusy ? <span className="spin" /> : ms ? null : <Icon n="plus" s={15} />}{msBusy ? t('parsing') : ms ? t('msRemove') : t('paperPdf')}</button>
-    {!ms && !msBusy && !msErr && <span className="text-[0.8125rem] text-ink3">{t('paperHint')}</span>}
+  const pdfInput = <input ref={pdfRef} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) uploadPdf(f); e.target.value = '' }} />
+  const pdfPicker = ms && !msBusy ? <div className="paper-row">{pdfInput}
+    <Icon n="book" s={18} className="shrink-0 text-ink3" />
+    <div className="min-w-0 flex-1"><div className="truncate text-[0.8125rem] font-semibold" title={ms.title || ms.name}>{niceTitle(ms.title || ms.name)}</div><div className="truncate text-[0.75rem] text-ink3">{msStats(ms)}</div>{msErr && <div className="text-[0.75rem] text-err">{msErr}</div>}</div>
+    <button className="chip shrink-0 !px-3 !py-1 !text-[0.75rem]" onClick={() => pdfRef.current?.click()}>{t('msRemove')}</button>
+  </div> : <div className="flex min-w-0 flex-wrap items-center gap-2">{pdfInput}
+    <button className="chip" disabled={msBusy} onClick={() => pdfRef.current?.click()}>{msBusy ? <span className="spin" /> : <Icon n="plus" s={15} />}{msBusy ? t('parsing') : t('paperPdf')}</button>
+    {!msBusy && !msErr && <span className="text-[0.8125rem] text-ink3">{t('paperHint')}</span>}
     {msErr && <span className="text-[0.8125rem] text-err">{msErr}</span>}
-    {msInfo(ms)}
   </div>
   const q = query.trim().toLowerCase()
   const groups = useMemo(() => {
@@ -261,7 +272,7 @@ export default function App() {
     ? <button className="pri size-10" aria-label={t('stop')} onClick={() => abort.current?.abort()}><Icon n="stop" s={16} /></button>
     : <button className="pri run-btn" disabled={!canSend} title={!busy && unchanged ? t('editToRun', { n: nextRound }) : undefined} onClick={() => run()}>{t('runRound', { n: nextRound })}</button>
   const modelBtn = <>
-    {keyed && <button className="chip" onClick={() => setKeyOpen(true)}><span className={`size-1.5 shrink-0 rounded-full ${ownKey ? 'bg-rz' : 'ring-[1.5px] ring-ink3 ring-inset'}`} />{t('apiKey')}</button>}
+    {keyed && <button className={`chip ${phone ? 'key-ic !px-2.5' : ''}`} aria-label={t('apiKey')} onClick={() => setKeyOpen(true)}>{phone && <Icon n="shield" s={16} />}<span className={`size-1.5 shrink-0 rounded-full ${ownKey ? 'bg-rz' : 'ring-[1.5px] ring-ink3 ring-inset'}`} />{!phone && t('apiKey')}</button>}
     <ModePicker modes={modes} value={mode} onChange={pickMode} open={modeOpen} setOpen={setModeOpen} />
     <ModelPicker status={status} sel={sel} setSel={setSel} open={pickOpen} setOpen={o => { setPickOpen(o); if (!o) setPickConnect(false) }} openConnect={pickConnect} />
   </>
@@ -285,23 +296,46 @@ export default function App() {
       <div className="mt-1.5 flex flex-wrap items-center gap-2">{missNote}{modelBtn}<span className="ml-auto">{sendBtn}</span></div>
     </Lens>
   )
+  const compact = followUp && (phone || !wide)
   const composer = (
     <Lens className="composer rise w-full !rounded-[1.75rem] p-3" bezel={28} blur={16}>
-      <AutoTA tref={taRef} maxH={followUp && !taFocus ? 4.5 : 19} onFocus={() => setTaFocus(true)} onBlur={() => setTaFocus(false)} autoFocus={!followUp} className="fld" rows={followUp ? 1 : 3} value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKey}
+      <div className="flex items-end gap-2"><AutoTA tref={taRef} maxH={followUp && !taFocus ? (compact ? 2.4 : 4.5) : phone ? 9 : 19} onFocus={() => { setTaFocus(true); if (compact) setDockPin(true) }} onBlur={() => setTaFocus(false)} autoFocus={!followUp && !phone} className="fld" rows={followUp ? 1 : 3} value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKey}
         placeholder={followUp ? t('phFollow') : t('phReview')} spellCheck={false} aria-label={followUp ? t('replyForRound', { n: nextRound }) : t('reviewLabel')} />
-      {followUp && reviseChips}
+      {compact && !dockPin && sendBtn}</div>
+      {followUp && (!compact || dockPin) && reviseChips}
       {!followUp && <div className="rise mt-2 border-t border-line pt-2">
         <div className="lbl mb-1 px-2">{t('draftReply')}</div>
         <AutoTA maxH={13} className="fld" rows={2} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} />
         {demoNote}
       </div>}
-      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+      {(!compact || dockPin) && <div className={`mt-1.5 flex flex-wrap items-center gap-2 ${phone ? 'ctl-dock' : ''}`}>
         {!followUp ? pdfPicker : chat?.ms && <div className="hidden min-w-0 sm:block">{msInfo(chat.ms)}</div>}
         {missNote}
         {modelBtn}
+        {compact && <button className="linkbtn shrink-0 px-1 text-[0.8125rem]" onClick={() => setDockPin(false)}>{t('less')}</button>}
         {sendBtn}
-      </div>
+      </div>}
     </Lens>
+  )
+  // start screen below the two-pane width: review, draft and paper as separate cards, then the controls (a sticky bar on phones)
+  const exChips = cfg?.examples?.length > 0 ? <div className={phone ? 'ex-strip' : 'mt-5 flex flex-wrap justify-center gap-2'}>{cfg.examples.map((e: any) => (
+    <button key={e.name} className={`chip ${exSel?.name === e.name ? 'on' : ''}`} title={e.title} onClick={() => { setInput(e.review); setDraft(e.draft || ''); setExSel(e); setRevOpen(false); setDraftOpen2(false); if (e.ms) useSample(e.ms) }}>
+      {e.venue ? <span className="text-ink3">{e.venue}</span> : null}{t('ex:' + e.name) === 'ex:' + e.name ? e.name : t('ex:' + e.name)}</button>))}</div> : null
+  const fold = (open: boolean, set: (b: boolean) => void, v: string, lim: number) => v.length > lim ? <button className="linkbtn text-[0.75rem]" onClick={() => set(!open)}>{open ? t('less') : t('expand')}{chev(open, 12)}</button> : null
+  const startCards = (
+    <div className="start-cards">
+      <Lens className="composer rise w-full !rounded-[1.25rem] p-3" bezel={22} blur={16}>
+        <div className="card-head"><span className="lbl">{t('reviewLabel')}</span>{fold(revOpen, setRevOpen, input, phone ? 260 : 420)}</div>
+        <AutoTA tref={taRef} maxH={revOpen ? 40 : phone ? 7 : 12} autoFocus={!phone} className={`fld ${!revOpen && input.length > (phone ? 260 : 420) ? "fld-fade" : ""}`} rows={3} value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKey} placeholder={t('phReview')} spellCheck={false} aria-label={t('reviewLabel')} />
+      </Lens>
+      <Lens className="composer rise w-full !rounded-[1.25rem] p-3" bezel={22} blur={16}>
+        <div className="card-head"><span className="lbl">{t('draftReply')}</span>{fold(draftOpen2, setDraftOpen2, draft, phone ? 200 : 360)}</div>
+        <AutoTA maxH={draftOpen2 ? 40 : phone ? 6 : 10} className={`fld ${!draftOpen2 && draft.length > (phone ? 200 : 360) ? "fld-fade" : ""}`} rows={2} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} aria-label={t('draftReply')} />
+        {demoNote}
+      </Lens>
+      <Lens className="composer rise w-full !rounded-[1.25rem] px-3 py-2.5" bezel={22} blur={16}>{pdfPicker}</Lens>
+      <div className="ctl-bar">{missNote}{modelBtn}{sendBtn}</div>
+    </div>
   )
 
   return (
@@ -324,7 +358,7 @@ export default function App() {
               {groups.map(([g, list]) => <div key={g}>
                 <div className="lbl px-3 pt-4 pb-1.5">{t(g)}</div>
                 {list.map(c => (
-                  <div key={c.id} className={`row-m group ${c.id === cur ? 'on' : ''}`} title={c.title} onClick={() => { if (busy) abort.current?.abort(); setCur(c.id); setPick(null); setInput(''); if (window.innerWidth < 768) setSide(false) }} onDoubleClick={() => setRenaming(c.id)}>
+                  <div key={c.id} className={`row-m group ${c.id === cur ? 'on' : ''}`} title={c.title} onClick={() => { if (busy) abort.current?.abort(); setCur(c.id); setPick(null); setInput(''); if (window.innerWidth < 1100) setSide(false) }} onDoubleClick={() => setRenaming(c.id)}>
                     {renaming === c.id
                       ? <input autoFocus className="txt !py-0.5 !text-[0.8125rem]" defaultValue={c.title} onClick={e => e.stopPropagation()} onBlur={e => { setChats(cs => cs.map(x => x.id === c.id ? { ...x, title: e.target.value.trim() || x.title, named: true } : x)); setRenaming(null) }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(null) }} />
                       : <><span className="min-w-0 flex-1 truncate">{c.title}</span>
@@ -338,6 +372,12 @@ export default function App() {
         </aside>
 
         <main ref={mainRef} className="relative z-[1] flex min-w-0 flex-1 flex-col">
+          {phone ? <div className="mbar">
+            <button className="hv grid size-9 place-items-center rounded-full" aria-label={t('openSide')} onClick={() => setSide(true)}><Icon n="sidebar" s={18} /></button>
+            <button className="hv grid size-9 place-items-center rounded-full" aria-label={t('newChat')} onClick={newChat}><Icon n="new-chat" s={18} /></button>
+            <div className="min-w-0 flex-1 truncate px-1 text-center text-[0.9375rem] font-semibold">{chat ? chat.title : 'Rebuttal Dojo'}</div>
+            {chat ? <button className="hv grid size-9 place-items-center rounded-full" aria-label={t('exportChat')} onClick={() => { download(slug(chat.title) + '.md', chatMd(chat), 'text/markdown'); setToast('✓ ' + t('exportChat')) }}><Icon n="download" s={17} /></button> : <span className="size-9" />}
+          </div> :
           <div className="pointer-events-none absolute top-2.5 right-3 left-3 z-20 flex h-11 items-center gap-2">
             {!side && <Lens className="pointer-events-auto flex items-center gap-0.5 !rounded-full p-1" blur={5} bezel={16}>
               <button className="hv grid size-9 place-items-center" aria-label={t('openSide')} onClick={() => setSide(true)}><Icon n="sidebar" s={18} /></button>
@@ -346,16 +386,18 @@ export default function App() {
             {chat && !side && <Lens className="pointer-events-auto max-w-[60%] !rounded-full px-4 py-2 text-[0.875rem] font-semibold" blur={5} bezel={16}><div className="truncate">{chat.title}</div></Lens>}
             <span className="flex-1" />
             {chat && <button className="glass pointer-events-auto grid size-10 place-items-center !rounded-full" aria-label={t('exportChat')} title={t('exportChat')} onClick={() => { download(slug(chat.title) + '.md', chatMd(chat), 'text/markdown'); setToast('✓ ' + t('exportChat')) }}><Icon n="download" s={17} /></button>}
-          </div>
+          </div>}
 
           {!followUp ? (
-            <div className="scroll flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-10">
+            <div className="start-scroll scroll flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-10">
               <div className="w-full" style={{ maxWidth: wide ? 'min(70rem, 100%)' : 'min(var(--cw), 100%)' }}>
                 <h1 className="mt-0 mb-7 text-center text-[clamp(1.75rem,3vw,2.25rem)] leading-tight font-semibold tracking-tight text-balance">{t('greeting')}</h1>
-                {wide ? pair : composer}
-                {cfg?.examples?.length > 0 && <div className="mt-5 flex flex-wrap justify-center gap-2">{cfg.examples.map((e: any) => (
+                {phone && exChips}
+                {phone && cfg?.examples?.length > 0 && <p className="mt-0 mb-3 text-center text-[0.75rem] text-ink3">{t('examplesNote')}</p>}
+                {wide ? pair : startCards}
+                {!phone && cfg?.examples?.length > 0 && <div className="mt-5 flex flex-wrap justify-center gap-2">{cfg.examples.map((e: any) => (
                   <button key={e.name} className={`chip ${exSel?.name === e.name ? 'on' : ''}`} title={e.title} onClick={() => { setInput(e.review); setDraft(e.draft || ''); setExSel(e); if (e.ms) useSample(e.ms); setTimeout(() => { document.querySelectorAll('.pair textarea').forEach(x => { x.scrollTop = 0 }); taRef.current?.focus({ preventScroll: true }); if (taRef.current) taRef.current.scrollTop = 0 }, 30) }}>{e.venue ? <span className="text-ink3">{e.venue}</span> : null}{t('ex:' + e.name) === 'ex:' + e.name ? e.name : t('ex:' + e.name)}</button>))}</div>}
-                {cfg?.examples?.length > 0 && <p className="mt-3 mb-0 text-center text-[0.8125rem] text-ink3">{t('examplesNote')}</p>}
+                {!phone && cfg?.examples?.length > 0 && <p className="mt-3 mb-0 text-center text-[0.8125rem] text-ink3">{t('examplesNote')}</p>}
               </div>
             </div>
           ) : wide && shown ? (
@@ -374,7 +416,7 @@ export default function App() {
                     top={x.id === latest?.id ? <Rounds turns={turns} shown={x.id} onPick={id => document.getElementById('turn-' + id)?.scrollIntoView({ block: 'start', behavior: 'smooth' })} /> : null} /></div>)}
                 </div>
               </div>
-              <div ref={dockRef} className="dock pointer-events-none absolute right-0 bottom-0 left-0 z-10 px-4 pb-2.5 [&>*]:pointer-events-auto">
+              <div ref={dockRef} className="dock pointer-events-none absolute right-0 bottom-0 left-0 z-10 px-4 [&>*]:pointer-events-auto" style={{ paddingBottom: 'calc(.625rem + env(safe-area-inset-bottom))' }}>
                 {far && <button className="chip pointer-events-auto max-sm:!hidden !bg-(--g-strong) !absolute -top-11 left-1/2 -translate-x-1/2" onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })}><Icon n="chevron-down" s={14} />{t('scrollDown')}</button>}
                 <div className="mx-auto" style={{ maxWidth: 'var(--cw)' }}>{composer}</div>
               </div>
