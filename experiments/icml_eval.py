@@ -151,9 +151,11 @@ DIRECT_SYS = ("You read a peer review of an ICML paper and the authors' rebuttal
 
 JUDGE = dict(sample=0, temperature=0.0)
 MODES = set()   # set per system from its name, e.g. "llm_whole_paper+cal+knn": the same options go to the baseline and to ours
+# Prior for our default only (Ke 12-15): 66.9% fully_resolved among 22,590 ICML 2026 Rebuttal Acknowledgements on the 6,125 papers
+# outside the 205 evaluation papers (icml26_ack.jsonl minus cases.jsonl; scratch prior.py). Baselines never get it.
 CAL = (" Context: ICML 2026 rebuttals are limited to 5,000 characters, so authors can answer each concern only in a sentence or two. "
-       "Reviewers know this, so they usually judge whether their main concerns were reasonably addressed rather than "
-       "demanding exhaustive answers to every minor point.")   # 12-15 (Ke, option C): no proportion or label rate, nothing from the eval data
+       "Reviewers know this. About two thirds of them report fully_resolved when their main concerns get a reasonable answer, and they "
+       "choose a partial option only when an important concern is clearly left open.")
 DEC = ("First list the reviewer's major concerns (those bearing on soundness, novelty or the main claims) that the rebuttal leaves unanswered. "
        "Then decide: none left -> fully_resolved; some left that the reviewer would follow up on -> partially_resolved; major issues that a short "
        "rebuttal cannot fix -> partially_resolved_or_unresolved. Reply with JSON only: "
