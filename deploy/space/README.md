@@ -7,12 +7,12 @@ sdk: docker
 app_port: 7860
 pinned: false
 license: mit
-short_description: Verification and rehearsal with 365K real reviewer concerns
+short_description: Grounding rebuttals in precedents and the manuscript
 ---
 
-# Rebuttal Dojo: Verification and Rehearsal with 365K Real Reviewer Concerns
+# Rebuttal Dojo: Grounding Conference Rebuttals in Precedents and the Manuscript, Round by Round
 
-Paste a review and your draft reply. Rebuttal Dojo finds how authors answered similar concerns in accepted papers, lets simulated reviewers react, and shows what your draft has not answered yet. It never writes your reply.
+Add the review, your draft reply and the paper PDF. For every concern of the review, Rebuttal Dojo shows how authors of accepted papers answered similar concerns and judges whether your reply will satisfy the reviewer. Revise and run the next round. It never writes your reply.
 
 Add your own [OpenRouter](https://openrouter.ai/keys) key to run it. The key stays in your browser, is sent only with your requests, and is never stored or logged by this app.
 

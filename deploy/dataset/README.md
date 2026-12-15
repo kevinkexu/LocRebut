@@ -29,11 +29,9 @@ configs:
 
 # Rebuttal Dojo data
 
-The precedent library and evaluation sets behind **Rebuttal Dojo: Verification and Rehearsal with 365K Real Reviewer Concerns**, by Ke Xu, Yuxuan Huang and Meng Fang at the University of Liverpool. The paper is coming soon.
+The precedent library and evaluation sets behind **Rebuttal Dojo: Grounding Conference Rebuttals in Precedents and the Manuscript, Round by Round**, by Ke Xu, Yuxuan Huang and Meng Fang at the University of Liverpool. The paper is coming soon.
 
 [Project page](https://kevinkexu.github.io/rebuttal-dojo/) · [2-minute video](https://kevinkexu.github.io/rebuttal-dojo/#video) · [Live demo](https://xxxxxxk-rebuttal-dojo.hf.space) · [Code](https://github.com/kevinkexu/rebuttal-dojo)
-
-![Concern extraction, precedent retrieval, response verification and multi-agent review simulation on one sample review](https://raw.githubusercontent.com/kevinkexu/rebuttal-dojo/main/assets/system.png)
 
 ## What is inside
 

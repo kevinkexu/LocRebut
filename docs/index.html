@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rebuttal Dojo: Verification and Rehearsal with 365K Real Reviewer Concerns</title>
-<meta name="description" content="Rehearse your rebuttal before the reviewers read it, with real precedents from 24,287 accepted papers.">
+<title>Rebuttal Dojo: Grounding Conference Rebuttals in Precedents and the Manuscript, Round by Round</title>
+<meta name="description" content="For every concern of a review, Rebuttal Dojo shows how authors of accepted papers answered similar concerns and judges whether your reply will satisfy the reviewer.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Rebuttal Dojo: Verification and Rehearsal with 365K Real Reviewer Concerns">
-<meta property="og:description" content="Rehearse your rebuttal before the reviewers read it.">
+<meta property="og:title" content="Rebuttal Dojo: Grounding Conference Rebuttals in Precedents and the Manuscript, Round by Round">
+<meta property="og:description" content="Shows how similar concerns were answered and judges whether your reply will satisfy the reviewer, round by round.">
 <meta property="og:url" content="https://kevinkexu.github.io/rebuttal-dojo/">
-<meta property="og:image" content="https://kevinkexu.github.io/rebuttal-dojo/assets/poster.jpg">
+<meta property="og:image" content="https://kevinkexu.github.io/rebuttal-dojo/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -131,6 +131,8 @@ footer p{margin-bottom:8px}
 .verdictbox{margin-top:34px;padding-top:26px;border-top:1px solid #d6d2c9}.verdictbox .label{margin-bottom:8px}
 .lead2{font-size:16.5px;line-height:1.55;margin-bottom:14px;color:var(--ink)}
 .verdictbox .turn .say{font-size:16px}
+thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bottom:4px}thead tr.grp+tr th{padding-top:6px}thead th{vertical-align:bottom}th+th,td+td{padding-left:12px}.tscroll{overflow-x:auto}.figscroll a{text-decoration:none}
+@media (max-width:700px){.figscroll{overflow-x:auto}.figscroll img{min-width:660px}}
 </style>
 </head>
 <body>
@@ -138,7 +140,7 @@ footer p{margin-bottom:8px}
 <header>
   <img class="logo" src="assets/logo.png" alt="">
   <h1>Rebuttal Dojo</h1>
-  <p class="sub">Verification and Rehearsal with 365K Real Reviewer Concerns</p>
+  <p class="sub">Grounding Conference Rebuttals in Precedents and the Manuscript, Round by Round</p>
   <p class="authors"><span><a href="https://kevinkexu.github.io/">Ke Xu</a></span><span><a href="https://wuizakaseiyo.github.io/">Yuxuan Huang</a></span><span><a href="https://mengfn.github.io/">Meng Fang</a></span></p>
   <p class="where">University of Liverpool</p>
   <p class="links">
@@ -165,8 +167,9 @@ footer p{margin-bottom:8px}
   <ol>
     <li><a href="#review">A marked-up review</a></li>
     <li><a href="#why">Why precedent</a></li>
-    <li><a href="#how">How a draft is checked</a></li>
+    <li><a href="#how">How it works</a></li>
     <li><a href="#rounds">Draft rounds</a></li>
+    <li><a href="#results">Results</a></li>
     <li><a href="#local">Running it yourself</a></li>
   </ol>
 </nav>
@@ -181,47 +184,77 @@ footer p{margin-bottom:8px}
       <div class="label blk"><b>Your draft reply</b><span>Pasted in to check.</span></div>
       <p class="text" id="dtext">We thank the reviewer. <span class="answer">We have added the requested baselines: ReAct with self-consistency reaches 61.2 and the fine-tuned variant 63.5, versus 65.1 for our method under the same backbone.</span><sup class="done">1</sup> We will also fix the notation in Section 3 by renaming the memory state symbol, and we will state in the Table 2 caption that all numbers are averages over three runs.</p>
     </div>
-    <div class="verdictbox">
-      <div class="label blk"><b>Readiness</b></div>
-      <p class="lead2">The rigor reviewer holds, while the responsiveness and contribution reviewers soften.</p>
-      <div class="turn rv"><span class="who">Meta-reviewer</span><span class="say">“The rebuttal adds the requested baselines and commits to notation and table fixes, but still lacks a statistical test or variance analysis to show the 0.8-point gain exceeds seed noise.”</span></div>
-    </div>
   </div>
   <div class="margin" id="margin"></div>
 </section>
 
 <div class="col">
   <h2 id="why">Why precedent</h2>
-  <p>A rebuttal is written once, under a tight deadline, usually without knowing how reviewers reacted when other authors answered the same concern. Those exchanges are public on OpenReview, but they are hard to search by the one concern in front of you.</p>
+  <p>Authors answer reviewers under a tight deadline and face two questions that the reply text alone does not settle: how other authors answered similar concerns, and whether the current reply will satisfy this reviewer. The exchanges that answer the first are public on OpenReview, but they are hard to search by the one concern in front of you.</p>
 </div>
-<aside class="aside" style="margin-top:104px">The corpus holds 365,776 concern and reply records from 24,287 accepted papers at ICLR 2023–2025, ICML 2025 and NeurIPS 2023–2025.</aside>
+<aside class="aside" style="margin-top:104px">The library holds 365,776 concern–reply records from 24,287 accepted papers at ICLR 2023–2025, ICML 2025 and NeurIPS 2023–2025.</aside>
 <div class="col">
-  <p>Rebuttal Dojo lets you rehearse the reply before the reviewers read it. Add a review, your draft and your paper. It finds how authors of accepted papers answered similar concerns, shows whether their reviewers then raised the score, checks every answer against your own paper, and lets you revise in rounds while a verdict that remembers what you said before tells you whether the reviewer is likely to be satisfied. <b>It never writes the reply for you.</b></p>
+  <p>Rebuttal Dojo takes the review, your draft reply and the paper PDF and does two jobs for every concern of the review. It shows how authors successfully answered similar concerns in accepted papers, and its Readiness step judges whether the current reply will satisfy the reviewer after checking each concern and each pointer of the reply against the manuscript. You revise the draft and run the next round, and the Readiness step sees the earlier rounds. <b>It never writes the reply for you.</b></p>
 
-  <h2 id="how">How a draft is checked</h2>
+  <h2 id="how">How it works</h2>
   <p>A run takes three inputs, all required: the review, your draft reply and your paper as a PDF. The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with MinerU, so tables, figures and sections are read in full, and their own discussions are left out of the precedents. A PDF you upload to the online demo is read as plain text, and the page says so.</p>
 </div>
+<figure class="wide">
+  <div class="figscroll"><a href="assets/system.png"><img src="assets/system.png" width="2000" height="887" style="display:block;width:100%;height:auto" alt="The review is split into concerns. For each concern, one lane shows how similar concerns were answered (Precedents) and the other judges whether the reply will satisfy the reviewer (Grounding Check, then Readiness). The author revises and runs the next round."></a></div>
+  <figcaption>Figure 1. The two jobs Rebuttal Dojo runs for every concern of the review, and the draft rounds around them.</figcaption>
+</figure>
 <div class="col">
-  <p><b>Concern Extraction.</b> The review is decomposed into atomic concerns, each tied to the exact words that state it.</p>
-  <p><b>Precedent Retrieval.</b> Sparse and dense search over the corpus return five precedents per concern, each with the authors’ reply, the reviewer’s reaction and a link to the discussion. This step reads only the review.</p>
-  <p><b>Grounding Check.</b> For every concern, a verifier quotes the passage of the draft that answers it and marks the concern answered, partly answered or not answered. It also shows the passages of your paper that speak to the concern, and looks up every table, figure and section the draft cites. A location your paper does not have is flagged.</p>
-  <p><b>Readiness.</b> The last step judges whether the reply is ready: it predicts whether the reviewer will be satisfied and how likely a score raise is, and you choose the critic. The default, the Grounded Critic, reads the paper, the review, the reply and the grounding check. The menu also offers a Cold-Read Critic that reads only the paper, the review and the reply, a Mock Committee to rehearse against, in which one member role-plays your reviewer, one argues your side and an area chair decides, and two published methods: AgentReview (Jin et al., 2024) and Single-Pass Reviewer, the single-reviewer method of Liang et al. (2024). The critics are listed in the order of our evaluation, best first, and another method can be registered in <code>dojo/simulate.py</code>.</p>
+  <p><b>Concern Splitting.</b> The review is split into concerns, each with its type and a major or minor tag.</p>
+  <p><b>Showing How Similar Concerns Were Answered.</b> The Precedents panel returns five precedents per concern from the library, each with the authors’ reply, whether the reviewer then raised the score, and a link to the discussion. This job reads only the review.</p>
+  <p><b>Judging Whether the Reply Will Satisfy the Reviewer.</b> The Grounding Check marks every concern answered, partly answered or not answered, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites. A location your paper does not have is flagged. The Readiness step then reads the whole draft and judges whether the reviewer will be satisfied, as fully resolved, partially resolved or unresolved, with a raise probability. You choose the mode: Grounded Critic (default), Cold-Read Critic, Mock Committee, AgentReview or Single-Pass Reviewer. Another method can be registered in <code>dojo/simulate.py</code>.</p>
 </div>
 <div class="col">
   <h2 id="rounds">Draft rounds</h2>
-  <p>As in an ARR discussion, you revise the reply and run again. Each revision is a new round. The same concerns are checked again, a grid shows how each one moved from round to round, and the readiness critic reads your earlier replies and its earlier judgments before it judges the new one.</p>
+  <p>You revise the reply and run the next round. The same concerns are checked again, a grid shows how each one moved from round to round, and the Readiness step sees your earlier replies and its earlier judgments before it judges the new one.</p>
 </div>
 <figure class="wide">
   <div class="cards">
-    <img src="assets/card-rounds.jpg" width="1144" height="988" alt="The Draft Rounds card after four rounds on an ICLR 2023 review: a tile per round with the readiness critic, the number of concerns answered and the chance of a raise, and a grid of concerns by round">
+    <img src="assets/card-rounds.jpg" width="1144" height="988" alt="The Draft Rounds card after four rounds on an ICLR 2023 review: a tile per round with the Readiness mode, the number of concerns answered and the chance of a raise, and a grid of concerns by round">
     <img src="assets/card-check.jpg" width="1144" height="944" alt="The paper check of Round 2: each concern with its status, the change since Round 1, the location in the paper the reply cites, the quoted reply and the matching passage of the paper">
   </div>
-  <figcaption>Figure 1. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different readiness critics. Left, the draft rounds. Right, the grounding check of the authors' reply, with major concerns first.</figcaption>
+  <figcaption>Figure 2. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different Readiness modes. Left, the draft rounds. Right, the grounding check of the authors' reply, with major concerns first.</figcaption>
 </figure>
 <figure class="col">
   <img src="assets/card-sim.jpg" width="1144" height="914" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The readiness card of a round judged by the Mock Committee: the area chair's decision, then the member who role-plays the reviewer and the one who argues the authors' side">
-  <figcaption>Figure 2. The readiness card of the same example judged by the Mock Committee.</figcaption>
+  <figcaption>Figure 3. The Readiness card of the same example judged by the Mock Committee.</figcaption>
 </figure>
+
+<div class="col">
+  <h2 id="results">Results</h2>
+  <p>Fused retrieval finds the best precedents on concerns from conferences later than the library, and on 763 ICML 2026 review–reply pairs labeled with the reviewer’s own rebuttal acknowledgement, Rebuttal Dojo with the Grounded Critic reaches the highest macro-F1 on both models. All numbers are percentages.</p>
+  <div class="tscroll"><table>
+    <caption>Table 1. Precedent retrieval on 150 concerns per venue.</caption>
+    <thead><tr class="grp"><th></th><th colspan="2">ICLR 2026</th><th colspan="2">NeurIPS 2026</th></tr><tr><th>Retriever</th><th>nDCG@5</th><th>Success@5</th><th>nDCG@5</th><th>Success@5</th></tr></thead>
+    <tbody>
+      <tr><td>Random</td><td>6.8</td><td>1.3</td><td>8.5</td><td>4.7</td></tr>
+      <tr><td>BM25</td><td>66.7</td><td>52.0</td><td>66.9</td><td>55.3</td></tr>
+      <tr><td>BGE-M3</td><td>72.4</td><td>57.3</td><td>70.7</td><td>58.0</td></tr>
+      <tr><td>Fusion</td><td><b>75.5</b></td><td>61.3</td><td><b>75.2</b></td><td>58.0</td></tr>
+      <tr><td style="white-space:nowrap">+ reranker</td><td>74.5</td><td><b>62.0</b></td><td>73.8</td><td><b>61.3</b></td></tr>
+    </tbody>
+  </table></div>
+  <div class="tscroll"><table style="margin-top:28px">
+    <caption>Table 2. Readiness on 763 ICML 2026 review–reply pairs.</caption>
+    <thead><tr><th>Method</th><th>Macro-F1</th><th>QWK</th><th>Raise AUROC</th></tr></thead>
+    <tbody>
+      <tr class="group"><td colspan="4">DeepSeek V4.1 Flash</td></tr>
+      <tr><td>Single-Pass Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td></tr>
+      <tr><td>AgentReview</td><td>34.1</td><td>14.7</td><td>55.1</td></tr>
+      <tr><td>Cold-Read Critic</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td></tr>
+      <tr><td>Rebuttal Dojo with Grounded Critic</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td></tr>
+      <tr class="group"><td colspan="4">GPT-6 Luna</td></tr>
+      <tr><td>Single-Pass Reviewer</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td></tr>
+      <tr><td>AgentReview</td><td>25.0</td><td>9.5</td><td>48.6</td></tr>
+      <tr><td>Cold-Read Critic</td><td>31.4</td><td>13.9</td><td>46.4</td></tr>
+      <tr><td>Rebuttal Dojo with Grounded Critic</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td></tr>
+    </tbody>
+  </table></div>
+</div>
 
 <div class="col">
   <h2 id="local">Running it yourself</h2>

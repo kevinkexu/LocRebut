@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner_dark.png">
-    <img src="assets/banner_light.png" width="600" alt="Rebuttal Dojo: Verification and Rehearsal with 365K Real Reviewer Concerns">
+    <img src="assets/banner_light.png" width="600" alt="Rebuttal Dojo: Grounding Conference Rebuttals in Precedents and the Manuscript, Round by Round">
   </picture>
 </p>
 
@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  Add a review, your draft reply and your paper. See how authors of accepted papers answered the same concerns,
-  check every answer against your own paper, and revise in draft rounds with a readiness critic that reads
-  the earlier rounds. It never writes the reply for you.
+  Rebuttal Dojo takes the review, your draft reply and the paper PDF and does two jobs for every concern of the review:
+  it shows how authors of accepted papers answered similar concerns, and it judges whether your reply will satisfy the reviewer.
+  You revise and run the next round. It never writes the reply for you.
 </p>
 
 <p align="center">
@@ -25,19 +25,20 @@
 </p>
 
 <p align="center">
-  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Draft Rounds card, the readiness judgment of the Grounded Critic and the grounding check"></a>
+  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Draft Rounds panel, the Readiness judgment of the Grounded Critic and the Grounding Check"></a>
 </p>
 
 ## How it works
 
-A run takes three inputs, all required: the review, your draft reply and the paper PDF.
+<p align="center"><img src="assets/system.png" width="100%" alt="The review is split into concerns. For each concern, one lane shows how similar concerns were answered (Precedents) and the other judges whether the reply will satisfy the reviewer (Grounding Check, then Readiness). The author revises and runs the next round."></p>
 
-1. **Concern Extraction.** The review is decomposed into atomic concerns, each tied to the exact words that state it.
-2. **Precedent Retrieval.** For each concern, sparse and dense search over 365,776 records from 24,287 accepted papers returns how other authors replied and whether the reviewer then raised the score. This step does not use your paper.
-3. **Grounding Check.** For each concern, a verifier quotes the passage of the draft that answers it, marks it answered, partly answered or not answered, and shows the passages of your paper that speak to it. Every table, figure and section the draft cites is looked up in the paper, and a location the paper does not have is flagged.
-4. **Readiness.** The last step judges whether the reply is ready: it predicts whether the reviewer will be satisfied and how likely a score raise is. You choose the critic. The default, the Grounded Critic, reads the paper, the review, the reply and Dojo's grounding check. The other critics are a Cold-Read Critic that reads only the paper, the review and the reply, a Mock Committee to rehearse against (a member that role-plays your reviewer, one that argues your side and an area chair), and two published methods: AgentReview (Jin et al., 2024) and Single-Pass Reviewer, the single-reviewer method of Liang et al. (2024). The menu lists the critics in the order of our evaluation, best first. They are registered in `dojo/simulate.py`, so another method can be added.
+A run takes three inputs, all required: the review, your draft reply and the paper PDF. **Concern Splitting** turns the review into concerns, each with its type and a major or minor tag. Then two jobs run for every concern.
 
-**Draft Rounds.** As in an ARR discussion, you revise the reply and run again. Each revision is a new round: the same concerns are checked again, a grid shows how each concern moved across rounds, and the readiness critic reads the earlier replies and judgments before it judges the new one. Each round records the critic that produced it.
+**Showing How Similar Concerns Were Answered.** The **Precedents** panel retrieves how authors answered similar concerns in accepted papers, five per concern, from 365,776 concern–reply records of 24,287 accepted OpenReview papers, together with whether the reviewer then raised the score. This job does not use your paper.
+
+**Judging Whether the Reply Will Satisfy the Reviewer.** The **Grounding Check** marks each concern answered, partly answered or not answered, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites in the paper. The **Readiness** step then reads the whole draft and judges whether the reviewer will be satisfied (fully resolved, partially resolved or unresolved) and how likely a score raise is. You choose the Readiness mode: Grounded Critic (default), Cold-Read Critic, Mock Committee, AgentReview or Single-Pass Reviewer. The modes are registered in `dojo/simulate.py`, so another method can be added. AgentReview follows Jin et al. (2024) and Single-Pass Reviewer follows Liang et al. (2024).
+
+**Draft Rounds.** You revise the reply and run the next round. The same concerns are checked again, a grid shows how each concern moved across rounds, and the Readiness step sees the earlier rounds.
 
 **Parsing the paper.** The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with [MinerU](https://github.com/opendatalab/MinerU), so tables, figures and sections are read in full. A PDF you upload to the online demo is read as plain text with pypdf, and the page says so. Run it yourself with MinerU installed and set `RD_MINERU` to its `mineru-kit` command for the full parse.
 
@@ -74,27 +75,34 @@ Open http://localhost:8501. The built front end is committed in `web/dist/`, so 
 - **Without a GPU,** set `RD_DEVICE=cpu` for the retrieval service. It then skips the reranker.
 - **Any model.** Every model is reached through the OpenAI chat-completions format. In the model picker, enter a base URL and key for OpenAI, OpenRouter, vLLM, SGLang, Ollama or LM Studio. With a local model, your review never leaves your machine.
 - **Full PDF parsing.** Install MinerU and set `RD_MINERU` to the path of `mineru-kit`. Without it, uploaded PDFs are read as plain text.
-- **Your own method.** Each stage is a replaceable module, and so is the readiness critic. See [MODULES.md](MODULES.md).
+- **Your own method.** Each stage is a replaceable module, and so is the Readiness mode. See [MODULES.md](MODULES.md).
 
 ## Results
 
-Results of the new design will be published with the paper.
+All numbers are percentages.
+
+**Precedent retrieval** on 150 concerns per venue from ICLR 2026 and NeurIPS 2026, later than everything in the library.
+
+| Retriever | ICLR 2026 nDCG@5 | ICLR 2026 Success@5 | NeurIPS 2026 nDCG@5 | NeurIPS 2026 Success@5 |
+|:---|:---:|:---:|:---:|:---:|
+| Random | 6.8 | 1.3 | 8.5 | 4.7 |
+| BM25 | 66.7 | 52.0 | 66.9 | 55.3 |
+| BGE-M3 | 72.4 | 57.3 | 70.7 | 58.0 |
+| Fusion | **75.5** | 61.3 | **75.2** | 58.0 |
+| + reranker | 74.5 | **62.0** | 73.8 | **61.3** |
+
+**Readiness** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement.
+
+| Method | DeepSeek V4.1 Flash Macro-F1 | QWK | Raise AUROC | GPT-6 Luna Macro-F1 | QWK | Raise AUROC |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Single-Pass Reviewer | 17.3 | 4.0 | 47.2 | 15.7 | 1.6 | **54.3** |
+| AgentReview | 34.1 | 14.7 | 55.1 | 25.0 | 9.5 | 48.6 |
+| Cold-Read Critic | 34.1 | **25.0** | **61.4** | 31.4 | 13.9 | 46.4 |
+| Rebuttal Dojo with Grounded Critic | **35.9** | 18.9 | 57.3 | **32.4** | **17.7** | 47.7 |
 
 ## Reproduce the experiments
 
-The library, the test sets and the judge labels are in the [dataset](https://huggingface.co/datasets/xxxxxxk/rebuttal-dojo). Download it into `exp/` as above, or point `DOJO_ROOT` at it.
-
-| Scripts in `experiments/` | What they do |
-|:---|:---|
-| `prep_index.py`, `prep_test.py`, `postprep.py` | Build the library and the time-split test sets from public OpenReview discussions |
-| `judge.py`, `metrics.py` | Relevance judging and metrics for precedent retrieval |
-| `judge_check.py`, `check_baselines.py`, `check_dev.py` | Response verification and its baselines |
-| `eval_steps.py` | Single steps of the pipeline |
-| `predict.py`, `score_baselines.py`, `louis_features.py`, `train_encoder.py` | Score-change prediction and its baselines |
-| `sensitivity.py`, `sensitivity_score.py` | Sensitivity to the content of the draft |
-| `tables.py` | Tables of the paper |
-
-The judge in `judge_check.py` and `eval_steps.py` was called through a local Codex wrapper that is not part of this repository. Its labels are in the dataset.
+The library and the retrieval test sets are in the [dataset](https://huggingface.co/datasets/xxxxxxk/rebuttal-dojo). Download it into `exp/` as above, or point `DOJO_ROOT` at it. The experiment code is in `experiments/`: `judge.py` and `metrics.py` judge and score precedent retrieval, and `icml_eval.py` runs the Readiness evaluation on ICML 2026.
 
 ## Repository layout
 
