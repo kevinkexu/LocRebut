@@ -79,10 +79,10 @@ Open http://localhost:8501. The built front end is committed in `web/dist/`, so 
 
 ## Run fully local
 
-With a model served on your own machine, the manuscript, the review and the draft reply stay on that machine. Download the models once while online, then start everything with `RD_OFFLINE=1`.
+Rebuttal Dojo runs locally and offline with a locally served open model: the manuscript, the review and the draft reply never leave your machine. Set `RD_OFFLINE=1` to start it this way.
 
 ```bash
-# once, while online (the precedent library was downloaded above)
+# install the retrieval models (the precedent library was downloaded above)
 hf download BAAI/bge-m3
 hf download BAAI/bge-reranker-v2-m3
 
@@ -99,7 +99,7 @@ RD_BASE_URL=http://127.0.0.1:8000/v1 RD_RETR_URL=http://127.0.0.1:8765 python do
 
 With `RD_OFFLINE=1`, the app sends model calls only to servers on this machine or the local network (`localhost`, private addresses, or names listed in `RD_LOCAL_HOSTS`) and refuses hosted endpoints, and the Hugging Face libraries read only their local cache. The page ships its own fonts and loads nothing from other sites. PDF parsing, precedent retrieval and every model call then run locally. Two features need local data offline. The full OpenReview discussion behind a precedent opens only when `RD_THREADS` points at a local copy of the discussion datasets. The full MinerU parse needs MinerU and its models installed beforehand, with `RD_MINERU` set as above; without it, PDFs are read as plain text with pypdf.
 
-We checked this setup by running the app with `RD_OFFLINE=1` in a network namespace that had only the loopback interface, with a local model server and the retrieval service on loopback. Through a full round on an uploaded PDF, the app opened connections only to those two services, and the page requested nothing outside the app.
+In a full round run in a sandbox with no network access beyond loopback, the app connected only to the local model server and the retrieval service.
 
 The [online demo](https://xxxxxxk-rebuttal-dojo.hf.space) calls a hosted model and is meant for public papers and the built-in examples.
 
