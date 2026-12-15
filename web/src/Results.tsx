@@ -37,6 +37,8 @@ export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string;
     if (el.offsetLeft < box.scrollLeft || el.offsetLeft + el.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollTo({ left: el.offsetLeft - box.clientWidth + el.offsetWidth + 8, behavior: 'smooth' })
   }, [shown, turns.length])
   const anyBad = turns.some(x => (x.checks || []).some(badPtr))
+  const sevOf = (ci: number) => canon?.checks?.find((c: any) => c.concern === ci)?.severity
+  const order = names.map((_, ci) => ci).sort((a, b) => (SEV[sevOf(a)] ?? 2) - (SEV[sevOf(b)] ?? 2) || a - b)
   return (
     <div className="glass pane rise rounds">
       <div className="head-row"><h2 className="h">{tt('rounds')}</h2><span className="text-[0.8125rem] text-ink3">{tt('roundsSub')}</span></div>
@@ -53,12 +55,12 @@ export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string;
       </div>
       {names.length > 0 && <div className="scroll overflow-x-auto"><table className="round-grid">
         <thead><tr><th />{turns.map((x, i) => <th key={x.id} className={x.id === shown ? 'on' : ''}>{tt('roundShort', { n: i + 1 })}</th>)}</tr></thead>
-        <tbody>{names.map((nm, ci) => <tr key={ci}>
+        <tbody>{order.map(ci => [names[ci], ci] as const).flatMap(([nm, ci], k) => [...(sevOf(ci) === 'minor' && (k === 0 || sevOf(order[k - 1]) !== 'minor') ? [<tr key={'sep' + ci} className="sev-sep"><th colSpan={turns.length + 1}>{tt('sevMinor')}</th></tr>] : []), <tr key={ci} className={sevOf(ci) === 'minor' ? 'minor' : ''}>
           <th scope="row" title={canon.concerns[ci]?.query}>{nm}</th>
           {turns.map(x => { const c = x === canon || x.reused ? x.checks?.[ci] : undefined; return <td key={x.id} className={x.id === shown ? 'on' : ''}>
             {c ? <span className={'cell ' + c.status} title={tt(BADGE[c.status] || 'badgeNot') + (badPtr(c) ? ' · ' + tt('ptrMissingShort') : '')}>{SYM[c.status] || '·'}{badPtr(c) && <i>!</i>}</span> : <span className="cell">·</span>}
           </td> })}
-        </tr>)}</tbody>
+        </tr>])}</tbody>
       </table></div>}
       <div className="round-key"><span><span className="cell resolved">✓</span>{tt('badgeAnswered')}</span><span><span className="cell partial">◐</span>{tt('badgePartly')}</span><span><span className="cell unresolved">✕</span>{tt('badgeNot')}</span>{anyBad && <span><span className="cell"><i>!</i></span>{tt('ptrMissingShort')}</span>}</div>
     </div>
@@ -66,6 +68,7 @@ export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string;
 }
 
 const STEPS = ['s1', 's2', 's3', 's4']
+const SEV: Record<string, number> = { major: 0, minor: 1 }   // undefined (tagging failed) sorts last
 const ST: Record<string, string> = { resolved: 'r', partial: 'k', unresolved: 'x' }
 
 function status(u: any, t: (k: string) => string): [string, string] {
@@ -171,7 +174,9 @@ function Quote({ text }: { text: string }) {
 function Check({ checks, flips, evidence, coverage, names, concerns, done, active, onPick, pointers, parser, reused }: { checks: any[] | null; flips: any[]; evidence: any[][]; coverage: any; names: string[]; concerns: any[]; done: boolean; active: number; onPick: (i: number) => void; pointers: any[]; parser: string; reused: boolean }) {
   const { t: tt } = useI()
   // the first concern that needs attention starts open: a missing location first, then anything not answered
-  const first = checks ? (checks.find((c: any) => badPtr(c)) || checks.find((c: any) => c.status !== 'resolved'))?.concern ?? null : null
+  const sorted = checks ? [...checks].sort((a: any, b: any) => (SEV[a.severity] ?? 2) - (SEV[b.severity] ?? 2)) : null
+  const first = sorted ? (sorted.find((c: any) => badPtr(c) && c.severity !== 'minor') || sorted.find((c: any) => c.status !== 'resolved' && c.severity !== 'minor') || sorted.find((c: any) => badPtr(c)))?.concern ?? null : null
+  const [minorOpen, setMinorOpen] = useState(false)
   const [open, setOpen] = useState<number | null | undefined>(undefined)
   const [ev, setEv] = useState<number | null>(null)
   const cur = open === undefined ? first : open
@@ -188,8 +193,9 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
         {pointers.map((p: any, i: number) => <span key={i} className={`pill ${p.exists === false ? 'x' : p.exists ? 'r' : ''}`} title={p.exists === false ? tt('ptrMissingTip') : p.exists == null ? tt('ptrUnknownTip') : tt('ptrFoundTip')}>{p.exists === false ? '✕ ' : p.exists ? '✓ ' : '? '}{ptrName(p)}</span>)}
       </div>}
       {parser && parser !== 'mineru' && <p className="mt-2 mb-0 text-[0.8125rem] text-ink3">{tt('textOnlyNote')}</p>}
-      <ul className="diag-list">
-        {checks.map((c: any) => {
+      {(() => {
+        const grouped = checks.some((c: any) => c.severity)
+        const row = (c: any) => {
           const isOpen = cur === c.concern, f = flips.find((x: any) => x.concern === c.concern), pass: any[] = rankPass(evidence?.[c.concern] || [], c.pointers || [])
           const cc = concerns[c.concern], pp = paperPill(c, pass, tt)
           return (
@@ -213,8 +219,17 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
                 </>}
               </div></Disc>
             </li>)
-        })}
-      </ul>
+        }
+        if (!grouped) return <ul className="diag-list">{checks.map(row)}</ul>
+        const G = (k: string) => checks.filter((c: any) => (c.severity || 'other') === k)
+        const head = (k: string, list: any[]) => tt('sevHead_' + k, { n: list.length, r: list.filter((c: any) => c.status === 'resolved').length })
+        return <>{['major', 'minor', 'other'].map(k => { const list = G(k); if (!list.length) return null
+          const fold = k === 'minor', op = !fold || minorOpen || list.some((c: any) => c.concern === open)
+          return <div key={k} className="sev-group">
+            {fold ? <button className="sev-head" aria-expanded={op} onClick={() => setMinorOpen(!op)}>{head(k, list)}{chev(op, 12)}</button> : <div className="sev-head">{head(k, list)}</div>}
+            {op && <ul className="diag-list !mt-0">{list.map(row)}</ul>}
+          </div> })}</>
+      })()}
     </div>
   )
 }

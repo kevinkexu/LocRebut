@@ -169,7 +169,7 @@ export default function App() {
     const history = earlier.slice(-3).map(x => ({ round: x.round, reply: x.draft.slice(0, 1500), status: x.state.status, prob: x.state.prob, verdict: String(x.state.verdict ?? x.ac?.verdict ?? '').slice(0, 400), mode: x.state.mode || x.mode || '', reactions: Object.fromEntries(Object.entries(x.state.reactions ?? Object.fromEntries(Object.entries(x.panel || {}).map(([k, v]: any) => [k, v.reaction || '']))).map(([k, v]: any) => [k, String(v).slice(0, 300)])) }))
     up({ vs })
     const first = list0.slice(0, at0).find(x => x.done && x.concerns.length && x.precs.length === x.concerns.length)   // the first round that finished sets the concerns
-    const reuse = at0 > 0 && first?.done && first.concerns.length && first.precs.length === first.concerns.length ? { concerns: first.concerns.map((c: any) => ({ span: c.span, type: c.type, query: c.query })), precs: first.precs } : null
+    const reuse = at0 > 0 && first?.done && first.concerns.length && first.precs.length === first.concerns.length ? { concerns: first.concerns.map((c: any, i: number) => ({ span: c.span, type: c.type, query: c.query, ...(first.checks?.[i]?.severity ? { major: first.checks[i].severity === 'major' } : {}) })), precs: first.precs } : null
     try {
       const resp = await fetch('/api/run', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: spec, review, draft: dr, manuscript_id: m.manuscript_id, previous, history, reuse, round: at0 + 1, simulator: (retry ? retry.turn.mode : mode) || undefined }) })
       if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || 'HTTP ' + resp.status)

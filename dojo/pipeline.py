@@ -292,7 +292,7 @@ def reuse_ok(reuse):
     try:
         cs, ps = reuse["concerns"], reuse["precs"]
         if not (isinstance(cs, list) and isinstance(ps, list) and 0 < len(cs) == len(ps) <= MAX_CONCERNS): return None
-        concerns = [dict(span=str(c.get("span") or "")[:600], type=c["type"] if c.get("type") in TYPES else "other", query=str(c["query"])[:600]) for c in cs]
+        concerns = [dict(span=str(c.get("span") or "")[:600], type=c["type"] if c.get("type") in TYPES else "other", query=str(c["query"])[:600], **({"major": c["major"]} if isinstance(c.get("major"), bool) else {})) for c in cs]
         precs = []
         for lst in ps:
             if not isinstance(lst, list) or len(lst) > 10: return None

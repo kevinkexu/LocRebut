@@ -307,3 +307,10 @@ kbd { font: 500 .6875rem var(--font-sans); border: 1px solid var(--line); border
 .mode-row[aria-selected=true] { background: var(--g-pill); }
 .crew { margin-top: .25rem; padding: .25rem .9rem; border-radius: 1rem; background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .crew > div:first-child { border-top: 0 !important; }
+
+.sev-group + .sev-group { margin-top: .9rem; border-top: 1px solid var(--line); }
+.sev-head { display: flex; align-items: center; gap: .35rem; margin-top: .9rem; padding: 0; font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); background: none; border: 0; }
+button.sev-head { cursor: pointer; width: 100%; justify-content: space-between; }
+.round-grid tr.minor th { color: var(--ink3); font-weight: 500; }
+.round-grid tr.minor .cell { opacity: .75; }
+.round-grid tr.sev-sep th { padding-top: .55rem; border-top: 1px solid var(--line); font-size: .6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); text-align: left; }
