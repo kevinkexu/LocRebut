@@ -2,6 +2,7 @@ import type React from 'react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { PopoverTrigger } from '@ui-sdk/react/popover'
 import { GlassPopover, GlassPopoverContent } from './components/liquid-glass/glass-popover'
+import { Sheet, useNarrow } from './Sheet'
 import { useI } from './i18n'
 import { Icon, LS, post } from './ui'
 
@@ -13,6 +14,7 @@ const provider = (m: string) => (m.includes('/') ? m.split('/')[0] : 'Models')
 const MAX_SHOWN = 60
 
 export function ModelPicker({ status, sel, setSel, open, setOpen, openConnect }: { status: any; sel: Sel; setSel: (s: Sel) => void; open: boolean; setOpen: (o: boolean) => void; openConnect?: boolean }) {
+  const narrow = useNarrow()
   const { t } = useI()
   const [q, setQ] = useState('')
   const [cur, setCur] = useState(0)
@@ -34,7 +36,7 @@ export function ModelPicker({ status, sel, setSel, open, setOpen, openConnect }:
     setListMax(Math.max(rem * 9, Math.min(rem * 24, room)) + 'px')
   }, [open, view])
 
-  useEffect(() => { if (open) { setQ(''); setCur(0); setView(openConnect ? 'connect' : 'list'); setTimeout(() => inp.current?.focus(), 60) } }, [open])
+  useEffect(() => { if (open) { setQ(''); setCur(0); setView(openConnect ? 'connect' : 'list'); if (!narrow) setTimeout(() => inp.current?.focus(), 60) } }, [open])
 
   const items: Item[] = useMemo(() => {
     const out: Item[] = []
@@ -121,12 +123,7 @@ export function ModelPicker({ status, sel, setSel, open, setOpen, openConnect }:
   const useManual = () => { const base = ep.base_url.trim(); if (!base) return setMsg({ m: t('needUrl'), c: 'bad' }); saveEp({ ...ep, base_url: base }); back() }
 
   let navIdx = -1
-  return (
-    <GlassPopover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="chip" aria-label={t('model')} data-model-trigger="">
-        <span className="max-w-[min(14rem,38vw)] truncate">{sel.label}</span><Icon n="chevron-down" s={14} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
-      </PopoverTrigger>
-      <GlassPopoverContent className="w-[min(25rem,calc(100vw-1.5rem))] glass-strong p-0" over="edge" side="top" align="end" sideOffset={10}>
+  const body = <>
         {view === 'list' ? <div onKeyDown={onKey} className="text-ink">
           <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
             <Icon n="search" s={16} className="text-ink3" />
@@ -171,7 +168,20 @@ export function ModelPicker({ status, sel, setSel, open, setOpen, openConnect }:
             <button className="linkbtn shrink-0 border-0 text-[0.75rem] !text-ink2 underline" onClick={useManual}>{t('typeId')}</button>
           </div></div>
         </div>}
-      </GlassPopoverContent>
+      </>
+  return (
+    narrow ? <>
+      <button type="button" className="chip" aria-label={t('model')} data-model-trigger="" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="max-w-[min(14rem,38vw)] truncate">{sel.label}</span><Icon n="chevron-down" s={14} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} label={t('model')}><div className="sheet-body">{body}</div></Sheet>
+    </> : (
+    <GlassPopover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className="chip" aria-label={t('model')} data-model-trigger="">
+        <span className="max-w-[min(14rem,38vw)] truncate">{sel.label}</span><Icon n="chevron-down" s={14} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
+      </PopoverTrigger>
+      <GlassPopoverContent className="w-[min(25rem,calc(100vw-1.5rem))] glass-strong p-0" over="edge" side="top" align="end" sideOffset={10}>{body}</GlassPopoverContent>
     </GlassPopover>
+    )
   )
 }
