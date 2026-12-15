@@ -159,7 +159,10 @@ def _says(text):
     import re
     t = re.split(r"\n\s*\**\s*(?:Resolution|Raise probability)\s*:", text or "")[0]
     m = re.search(r"Summary\s*:\s*(.+?)(?:<EOS>|$)", t, re.S)
-    t = (m.group(1) if m else t).replace("```", "").strip()
+    t = (m.group(1) if m else t).replace("```", "")
+    r = re.search(r"reasons for rejection[\s:*\"]*(.+?)(?:\n\s*\**\s*4\.|$)", t, re.S | re.I)   # Liang et al.: the outline's reasons for rejection
+    if r: t = "Reasons for rejection:\n" + r.group(1)
+    t = re.sub(r"\n\s*\n+", "\n", t).strip()
     return t[:2400]
 
 def _out(r, who, checks=None, concerns=None):
@@ -167,12 +170,13 @@ def _out(r, who, checks=None, concerns=None):
     word = {"fully_resolved": "The main concerns look answered.", "partially_resolved": "Some important concerns still look open.",
             "partially_resolved_or_unresolved": "The main concerns look unresolved."}.get(res, "No verdict.")
     why = _says(r.get("text")) if r.get("text") else ""
-    if not why and res != "fully_resolved":
+    if not why and res != "fully_resolved" and checks:
         op = _open(checks, concerns)
-        if op: why = "Still open in the check: " + "; ".join(op[:4]) + "."
+        if op: why = f"The paper check still finds {len(op)} of {len(checks)} concerns open."
     rationale = (word + " " + why).strip()
     panel = {}
     for name, view, holds in r.get("briefs") or []:
+        name = {"Reviewer (role-playing the author of this review)": "Your reviewer (role-played)"}.get(name, name)
         panel[name] = dict(prob=None if holds is None else (0.2 if holds else 0.8), reaction=view)
     ac = dict(prob=p, verdict=rationale, resolution=res)
     return dict(panel=panel or {who: dict(prob=p, reaction=rationale)}, ac=ac, resolution=res, raise_prob=p, rationale=rationale)

@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useI } from './i18n'
 import { Icon, Sk, nice, shorten, venueY } from './ui'
 
@@ -31,11 +31,16 @@ export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string;
   const canon = turns.find(x => x.done && x.concerns.length) || turns[0]   // the first finished round sets the concerns; later rounds reuse them
   const names = concernNames(canon?.concerns || [])
   const mixed = new Set(turns.map(x => x.mode || '')).size > 1
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {   // keep the shown round in view when the strip overflows, without moving the page
+    const box = strip.current, el = box?.querySelector('.round-tile.on') as HTMLElement | null; if (!box || !el) return
+    if (el.offsetLeft < box.scrollLeft || el.offsetLeft + el.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollTo({ left: el.offsetLeft - box.clientWidth + el.offsetWidth + 8, behavior: 'smooth' })
+  }, [shown, turns.length])
   const anyBad = turns.some(x => (x.checks || []).some(badPtr))
   return (
     <div className="glass pane rise rounds">
       <div className="head-row"><h2 className="h">{tt('rounds')}</h2><span className="text-[0.8125rem] text-ink3">{tt('roundsSub')}</span></div>
-      <div className="round-tiles scroll" role="tablist" aria-label={tt('rounds')}>
+      <div ref={strip} className="round-tiles scroll" role="tablist" aria-label={tt('rounds')}>
         {turns.map((x, i) => {
           const r = x.checks ? x.checks.filter((c: any) => c.status === 'resolved').length : null, p = x.ac?.prob, d = x.ac?.delta
           return <button key={x.id} role="tab" aria-selected={x.id === shown} className={`round-tile ${x.id === shown ? 'on' : ''}`} onClick={() => onPick(x.id)}>
@@ -266,18 +271,18 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
         <span className="flex min-w-0 flex-col items-start"><span className="h">{tt('verdict')}</span>{t.modeLabel && <span className="text-[0.75rem] font-normal text-ink3">{t.modeLabel}</span>}</span>
         <span className="flex-1" />
         {t.ac?.prob != null && <span className={`pill ${t.ac.prob < 0.5 ? 'k' : 'r'}`} title={tt('raiseTip')}>{tt('acProb', { p: Math.round(t.ac.prob * 100) })}</span>}{t.ac?.delta != null && <span className={`pill ${t.ac.delta > 0 ? 'r' : t.ac.delta < 0 ? 'k' : ''}`}>{tt('acDelta', { d: (t.ac.delta > 0 ? '+' : '') + Math.round(t.ac.delta * 100), n: t.vs || Math.max(1, t.round - 1) })}</span>}
-        {vals.length ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt('stillHold', { h: hold, m: vals.length })}</span> : !t.ac && !t.err && <span className="spin text-ink3" />}
+        {vals.length > 1 ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt('stillHold', { h: hold, m: vals.length })}</span> : vals.length ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt('crewOne', { s: hold ? tt('holds') : tt('softens') })}</span> : !t.ac && !t.err && <span className="spin text-ink3" />}
         {chev(panelOpen, 14)}
       </button>
       <Disc open={panelOpen}><div className="px-[1.4rem] pb-4">
-        {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{singleT ? null : tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution) === 'res_' + t.ac.resolution ? t.ac.resolution : tt('res_' + t.ac.resolution)}</span>}</div><p className="mt-1 mb-0 text-[0.9375rem] leading-relaxed">{t.ac.verdict}</p></div>}
-        {singleT ? (!t.ac && !t.err ? <Sk n={2} /> : null) : t.panel && Object.keys(t.panel).length && !crewOpen ? <div className="border-t border-line pt-2.5"><button className="linkbtn text-[0.8125rem]" onClick={() => setCrewOpen(true)}>{tt('showCrew', { n: Object.keys(t.panel).length })}{chev(false)}</button></div> : t.panel ? Object.entries(t.panel).map(([k, v]: any) => {
+        {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{singleT ? null : tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution) === 'res_' + t.ac.resolution ? t.ac.resolution : tt('res_' + t.ac.resolution)}</span>}</div><Verdict text={t.ac.verdict} /></div>}
+        {singleT ? (!t.ac && !t.err ? <Sk n={2} /> : null) : t.panel && Object.keys(t.panel).length && !crewOpen ? <div className="border-t border-line pt-2.5"><button className="linkbtn text-[0.8125rem]" onClick={() => setCrewOpen(true)}>{tt('showCrew', { n: Object.keys(t.panel).length })}{chev(false)}</button></div> : t.panel ? <div className="crew">{Object.entries(t.panel).map(([k, v]: any) => {
           const full = v.reaction || '', short = shorten(full, 320), can = short !== full.trim(), op = !!openQ[k]
           return <div key={k} className="border-t border-line py-3">
             <div className="flex items-center gap-2"><span className="text-[0.8125rem] font-semibold">{tt(k) === k ? k : tt(k)}</span>{v.prob != null && <span className={`pill ${v.prob < 0.5 ? 'k' : 'r'}`}>{v.prob < 0.5 ? tt('holds') : tt('softens')}</span>}</div>
             <p className="mt-1.5 mb-0 text-[0.875rem] leading-relaxed">{op ? full : short}{can && <button className="linkbtn ml-2 text-[0.75rem]" onClick={() => setOpenQ({ ...openQ, [k]: !op })}>{op ? tt('less') : tt('more')}</button>}</p>
           </div>
-        }) : <Sk n={2} />}
+        })}</div> : <Sk n={2} />}
       </div></Disc>
     </div>}
 
@@ -338,4 +343,16 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
       {results}
     </div>
   )
+}
+
+// the verdict text: the first sentence stands out, a long review (Liang et al., AgentReview) folds after a few lines
+function Verdict({ text }: { text: string }) {
+  const { t: tt } = useI(); const [o, setO] = useState(false)
+  const s = (text || '').replace(/\*\*/g, '').replace(/^[ \t]*[-*][ \t]+/gm, '• ').trim(), m = s.match(/^.{10,200}?[.!?](\s|$)/), head = m ? m[0].trim() : s, rest = m ? s.slice(m[0].length).trim() : ''
+  const long = rest.length > 280
+  return <>
+    <p className="mt-1 mb-0 text-[0.9375rem] font-medium leading-relaxed">{head}</p>
+    {rest && <p className="mt-1 mb-0 whitespace-pre-line text-[0.875rem] leading-relaxed text-ink2"><span className={!o && long ? 'clamp3' : ''}>{rest}</span></p>}
+    {long && <button className="prec-more mt-1" onClick={() => setO(!o)}>{o ? tt('less') : tt('quoteMore')}{chev(o)}</button>}
+  </>
 }

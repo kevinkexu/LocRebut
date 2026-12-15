@@ -196,7 +196,7 @@ footer p{margin-bottom:8px}
 </div>
 <aside class="aside" style="margin-top:104px">The corpus holds 365,776 concern and reply records from 24,287 accepted papers at ICLR 2023–2025, ICML 2025 and NeurIPS 2023–2025.</aside>
 <div class="col">
-  <p>Rebuttal Dojo lets you rehearse the reply before the reviewers read it. Add a review, your draft and your paper. It finds how authors of accepted papers answered similar concerns, shows whether their reviewers then raised the score, checks every answer against your own paper, and lets you revise in rounds against simulated reviewers who remember what you said before. <b>It never writes the reply for you.</b></p>
+  <p>Rebuttal Dojo lets you rehearse the reply before the reviewers read it. Add a review, your draft and your paper. It finds how authors of accepted papers answered similar concerns, shows whether their reviewers then raised the score, checks every answer against your own paper, and lets you revise in rounds while a verdict that remembers what you said before tells you whether the reviewer is likely to be satisfied. <b>It never writes the reply for you.</b></p>
 
   <h2 id="how">How a draft is checked</h2>
   <p>A run takes three inputs, all required: the review, your draft reply and your paper as a PDF. The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with MinerU, so tables, figures and sections are read in full, and their own discussions are left out of the precedents. A PDF you upload to the online demo is read as plain text, and the page says so.</p>
@@ -205,22 +205,22 @@ footer p{margin-bottom:8px}
   <p><b>Concern Extraction.</b> The review is decomposed into atomic concerns, each tied to the exact words that state it.</p>
   <p><b>Precedent Retrieval.</b> Sparse and dense search over the corpus return five precedents per concern, each with the authors’ reply, the reviewer’s reaction and a link to the discussion. This step reads only the review.</p>
   <p><b>Paper Check.</b> For every concern, a verifier quotes the passage of the draft that answers it and marks the concern answered, partly answered or not answered. It also shows the passages of your paper that speak to the concern, and looks up every table, figure and section the draft cites. A location your paper does not have is flagged.</p>
-  <p><b>Review Simulation.</b> Reviewer agents that weigh rigor, responsiveness and contribution react to the draft, and an area chair sums up. They are there to rehearse against, not to predict a decision. The simulation is a module of its own, so a published simulation method can take its place.</p>
+  <p><b>Verdict.</b> The last step predicts whether the reviewer will be satisfied and how likely a score raise is, and you choose how. The default, the Outcome Judge, is one judge that reads the paper, the review, the reply and the per-concern checks. The menu also offers a Whole-Paper Judge without the checks, a Review Panel to rehearse against, in which a reviewer role-plays yours, an advocate argues your side and an area chair decides, and two published methods, AgentReview (Jin et al., 2024) and the single reviewer of Liang et al. (2024). The modes are listed in the order of our evaluation, best first, and another method can be registered in <code>dojo/simulate.py</code>.</p>
 </div>
 <div class="col">
   <h2 id="rounds">Revising in rounds</h2>
-  <p>As in an ARR discussion, you revise the reply and run again. Each revision is a new round. The same concerns are checked again, a grid shows how each one moved from round to round, and the simulated reviewers read your earlier replies and their own earlier reactions before they react to the new one.</p>
+  <p>As in an ARR discussion, you revise the reply and run again. Each revision is a new round. The same concerns are checked again, a grid shows how each one moved from round to round, and the verdict reads your earlier replies and its earlier verdicts before it judges the new one.</p>
 </div>
 <figure class="wide">
   <div class="cards">
-    <img src="assets/card-rounds.jpg" width="1144" height="1148" alt="The Rounds card after two rounds on an ICLR 2023 review: a tile per round with the number of concerns answered and the chance of a raise, a grid of concerns by round, and a reviewer reaction that refers to Round 1">
+    <img src="assets/card-rounds.jpg" width="1144" height="884" alt="The Rounds card after four rounds on an ICLR 2023 review: a tile per round with the verdict mode, the number of concerns answered and the chance of a raise, and a grid of concerns by round">
     <img src="assets/card-check.jpg" width="1144" height="1446" alt="The paper check of Round 2: each concern with its status, the change since Round 1, the location in the paper the reply cites, the quoted reply and the matching passage of the paper">
   </div>
-  <figcaption>Figure 1. Two rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo, and Round 2 is the authors' real reply. Left, the rounds. Right, the paper check of Round 2.</figcaption>
+  <figcaption>Figure 1. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different verdict modes. Left, the rounds. Right, the paper check of the authors' reply.</figcaption>
 </figure>
 <figure class="col">
-  <img src="assets/card-sim.jpg" width="1144" height="1258" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The simulated reviewers for Round 2: the area chair's summary and three reviewers whose reactions say what changed since Round 1">
-  <figcaption>Figure 2. The simulated reviewers for Round 2 of the same example.</figcaption>
+  <img src="assets/card-sim.jpg" width="1144" height="960" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The verdict of a round run as a Review Panel: the area chair's decision, then the role-played reviewer and the author advocate">
+  <figcaption>Figure 2. The verdict card of the same example in the Review Panel mode.</figcaption>
 </figure>
 
 <div class="col">

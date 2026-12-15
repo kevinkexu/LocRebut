@@ -276,7 +276,7 @@ export default function App() {
       {chat?.ms && <div className="truncate px-2 pb-1.5 text-[0.75rem] text-ink3" title={chat.ms.title || chat.ms.name}>{t('msUsed')}: {chat.ms.title || chat.ms.name} · {t(chat.ms.parser === 'mineru' ? 'parsedMineru' : 'parsedPypdf')} · {t('msCounts', { n: chat.ms.chunks })}</div>}
       <textarea ref={taRef} className="fld scroll min-h-0 flex-1" value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKey} placeholder={t('draftPh')} spellCheck={false} aria-label={t('replyForRound', { n: nextRound })} />
       {reviseChips}
-      <div className="mt-1.5 flex items-center justify-end gap-2">{missNote}{modelBtn}{sendBtn}</div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-2">{missNote}{modelBtn}<span className="ml-auto">{sendBtn}</span></div>
     </Lens>
   )
   const composer = (

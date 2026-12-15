@@ -18,17 +18,20 @@ Configuration is read from `RD_PIPELINE` (a JSON string or a path to a JSON file
 {"retriever": {"method": "bm25", "k": 8}, "panel": {"backend": "deepseek"}, "outlook": {"impl": "none"}}
 ```
 
-## Review simulation
+## Verdict modes
 
-With a paper, the panel and the area chair are called through `dojo/simulate.py`, which keeps a registry of simulation methods. A method is a function
+With a paper, the last step is called through `dojo/simulate.py`, which keeps a registry of verdict modes. The page lists them in `/api/config` (`modes`) and sends the chosen one as the request field `simulator`; `RD_SIMULATOR` sets the server default (`outcome_judge`). A mode is a function
 
 ```python
-@register("my_method", "one-line description")
-def my_method(backend, review, reply, concerns, precedents, checks, evidence_texts, history, cfg, this_round=1):
-    return {"panel": {persona: {"prob": p, "reaction": text}}, "ac": {"prob": p, "verdict": text}}
+@register("my_method", "one-line description", label="My Method", order=60)
+def my_method(backend, review, reply, concerns, flat, checks, evidence_texts, history, cfg, this_round=1, manuscript=None, title="", **kw):
+    return {"resolution": "fully_resolved" | "partially_resolved" | "partially_resolved_or_unresolved",
+            "raise_prob": p, "rationale": text}
 ```
 
-where `checks` are the per-concern verdicts of the paper check, `evidence_texts` the passages of the paper for each concern, and `history` the earlier rounds of this discussion (up to three; each with the reply, the per-concern status, the chance of a raise, the area chair's verdict and the reviewers' reactions). Choose a method with `RD_SIMULATOR` or the request field `simulator`. The default, `panel_ac`, is the panel and area chair above, shown the paper check and the earlier rounds.
+where `checks` are the per-concern verdicts of the paper check, `evidence_texts` the passages of the paper for each concern, `flat` the precedents, `manuscript` the parsed paper, and `history` the earlier rounds of this discussion (up to three; each with the reply, the per-concern status, the chance of a raise, the verdict and the mode). A mode registered with `kind="panel"` may also return `"panel": {name: {"prob": p, "reaction": text}}`, which the page shows under the verdict. Modules named in `RD_SIM_PLUGINS` are imported at start, so a method can live outside this repository.
+
+The built-in modes are `outcome_judge` (default), `whole_paper`, `calibrated_panel` (Review Panel), `agentreview` and `liang`. Their prompts are those of `experiments/icml_eval.py`, so the app and the evaluation run the same code.
 
 `GET /api/modules` lists the slots, the active configuration and every registered implementation. The `start` event of each run carries the chosen implementation names, and every web run is appended to `web_runs.jsonl` together with its configuration.
 
