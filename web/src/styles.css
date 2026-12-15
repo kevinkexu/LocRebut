@@ -398,3 +398,5 @@ html, body { overflow-x: clip; }
 .mode-facts b { font-weight: 500; color: var(--ink3); font-size: 0.6875rem; padding-top: 1px; }
 .mode-facts span { color: var(--ink2); }
 .mode-facts em { font-style: normal; font-weight: 600; color: var(--ink); }
+/* result-card header: long chips (e.g. the English score-increase chip) wrap inside instead of running under the title on phones */
+.panel-head .pill { white-space: normal; text-align: center; line-height: 1.3; padding-top: 4px; padding-bottom: 4px; }

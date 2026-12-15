@@ -387,7 +387,7 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
         ac = sim["ac"]
         same_mode = not prev.get("mode") or prev["mode"] == sim["mode"]   # a change in chance means little across two different judges
         delta = (ac["prob"] - prev["prob"]) if same_mode and ac["prob"] is not None and prev.get("prob") is not None else None
-        yield dict(type="ac", prob=ac["prob"], verdict=ac["verdict"], resolution=ac.get("resolution"), delta=delta, mode=sim["mode"], kind=sim["kind"])
+        yield dict(type="ac", prob=ac["prob"], verdict=ac["verdict"], resolution=ac.get("resolution"), delta=delta, mode=sim["mode"], kind=sim["kind"], **({"review": ac["review"]} if ac.get("review") else {}))
         tm["total"] = time.time() - t0
         yield dict(type="done", timings=tm, state=dict(round=rnd, mode=sim["mode"], kind=sim["kind"], status=[c["status"] for c in checks], prob=ac["prob"], verdict=ac["verdict"],
                                                        reactions={k: v.get("reaction", "") for k, v in sim["panel"].items()}))

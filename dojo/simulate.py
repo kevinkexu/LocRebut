@@ -73,7 +73,7 @@ def run(name, backend, review, reply, concerns, flat, checks, evidence_texts, hi
     ac = out.get("ac") if isinstance(out.get("ac"), dict) else {}
     prob = _prob(out.get("raise_prob", ac.get("prob", out.get("prob"))))
     verdict = str(out.get("rationale") or ac.get("verdict") or out.get("verdict") or "")
-    return dict(mode=name, kind="panel" if panel else "single", panel=panel, ac=dict(prob=prob, verdict=verdict, resolution=out.get("resolution") or ac.get("resolution")))
+    return dict(mode=name, kind="panel" if panel else "single", panel=panel, ac=dict(prob=prob, verdict=verdict, resolution=out.get("resolution") or ac.get("resolution"), **({"review": str(ac["review"])[:6000]} if ac.get("review") else {})))
 
 STATUS_WORD = {"resolved": "answered", "partial": "partly answered", "unresolved": "not answered"}
 
@@ -165,12 +165,35 @@ def _says(text):
     t = re.sub(r"\n\s*\n+", "\n", t).strip()
     return t[:2400]
 
+_TEX = {"le": "≤", "leq": "≤", "ge": "≥", "geq": "≥", "times": "×", "cdot": "·", "approx": "≈", "neq": "≠", "ne": "≠", "pm": "±", "to": "→",
+        "rightarrow": "→", "infty": "∞", "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "theta": "θ", "lambda": "λ",
+        "mu": "μ", "sigma": "σ", "ell": "ℓ", "sim": "~", "in": "∈", "ldots": "…", "dots": "…", "%": "%"}
+
+def _clean_review(text):
+    """A simulated review as plain readable text: no rating lines, code fences, Markdown marks or LaTeX math markup."""
+    import re
+    t = re.split(r"\n\s*\**\s*(?:Resolution|Raise probability)\s*:", text or "")[0]
+    t = t.replace("<EOS>", "").replace("```", "")
+    t = re.sub(r"\\[()\[\]]", "", t)                                   # \( \) \[ \]
+    t = re.sub(r"\$\$?([^$]{1,200}?)\$\$?", r"\1", t)                       # $x$ and $x$
+    for _ in range(3): t = re.sub(r"\\(?:text|mathrm|mathbf|mathit|mathcal|textbf|textit|emph|operatorname)\s*\{([^{}]*)\}", r"\1", t)
+    t = re.sub(r"\\(?:frac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"\1/\2", t)
+    t = re.sub(r"\\([A-Za-z]+|%)", lambda m: _TEX.get(m.group(1), m.group(1)), t)
+    t = re.sub(r"[{}]", "", t)
+    t = re.sub(r"\*\*([^*\n]+)\*\*|__([^_\n]+)__", lambda m: m.group(1) or m.group(2), t)
+    t = re.sub(r"(?m)^\s*#+\s*", "", t)
+    t = re.sub(r"(?m)^(\s*)[*-]\s+", r"\1• ", t)
+    t = re.sub(r"[ \t]+", " ", t)
+    t = re.sub(r"\n\s*\n+", "\n\n", t).strip()
+    return t[:6000]
+
 def _out(r, who, checks=None, concerns=None):
     res = r.get("res"); p = r.get("prob")
     word = {"fully_resolved": "The main concerns look addressed.", "partially_resolved": "Some important concerns still look open.",
             "partially_resolved_or_unresolved": "The main concerns look unresolved."}.get(res, "No verdict.")
-    why = _says(r.get("text")) if r.get("text") else ""
-    if not why and res != "fully_resolved" and checks:
+    review = _clean_review(r.get("text")) if r.get("text") else ""   # reviewer simulation: the full simulated review, folded on the page
+    why = ""
+    if not why and not review and res != "fully_resolved" and checks:
         op = _open(checks, concerns)
         if op: why = f"Coverage and citation verification still finds {len(op)} of {len(checks)} concerns not fully addressed."
     rationale = (word + " " + why).strip()
@@ -178,7 +201,7 @@ def _out(r, who, checks=None, concerns=None):
     for name, view, holds in r.get("briefs") or []:
         name = {"Reviewer (role-playing the author of this review)": "Simulated Reviewer", "Author advocate": "Author Advocate"}.get(name, name)
         panel[name] = dict(prob=None if holds is None else (0.2 if holds else 0.8), reaction=view)
-    ac = dict(prob=p, verdict=rationale, resolution=res)
+    ac = dict(prob=p, verdict=rationale, resolution=res, **({"review": review} if review else {}))
     return dict(panel=panel or {who: dict(prob=p, reaction=rationale)}, ac=ac, resolution=res, raise_prob=p, rationale=rationale)
 
 def _run(fn_name, modes, backend, review, reply, concerns, flat, checks, evidence_texts, history, manuscript, title, advisory=True, who="Judge"):

@@ -14,6 +14,8 @@ export const loadSettings = (): Settings => ({ ...DEFAULTS, lang: detectLang(), 
 
 type Dict = Record<string, string>
 const en: Dict = {
+  simRevShow: "See the full simulated review",
+  simRevHide: "Hide the simulated review",
   grp_direct: "Direct judgment",
   grp_direct_sub: "A judge or an area chair judges your reply directly and gives a verdict and a score-increase probability.",
   grp_sim: "Reviewer simulation",
@@ -97,6 +99,8 @@ const en: Dict = {
   ppDelta: '{d} pp', chatHistory: 'Chat history',
 }
 const zh: Dict = {
+  simRevShow: "查看完整审稿意见",
+  simRevHide: "收起审稿意见",
   grp_direct: "直接判断",
   grp_direct_sub: "裁判或领域主席直接判断你的回复，给出结论和加分概率。",
   grp_sim: "模拟审稿人",
@@ -180,6 +184,8 @@ const zh: Dict = {
   ppDelta: "{d} 百分点", chatHistory: "对话记录",
 }
 const ja: Dict = {
+  simRevShow: "模擬査読の全文を見る",
+  simRevHide: "模擬査読を閉じる",
   grp_direct: "直接判定",
   grp_direct_sub: "判定役またはエリアチェアが返信を直接判定し、結論とスコア上昇確率を出します。",
   grp_sim: "査読者シミュレーション",

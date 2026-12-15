@@ -236,6 +236,15 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
   )
 }
 
+// reviewer simulation: the simulated review is long, so it stays folded under the one-line conclusion
+function FullReview({ text, tt }: { text: string; tt: (k: string, v?: any) => string }) {
+  const [open, setOpen] = useState(false)
+  return <div className="mt-2">
+    <button className="linkbtn inline-flex items-center gap-1 text-[0.8125rem]" aria-expanded={open} onClick={() => setOpen(!open)}>{tt(open ? 'simRevHide' : 'simRevShow')}{chev(open)}</button>
+    {open && <div lang="en" className="mt-2 max-h-[22rem] overflow-y-auto whitespace-pre-line rounded-xl bg-[var(--g-pill)] px-3.5 py-3 text-[0.8125rem] leading-relaxed text-ink2">{text}</div>}
+  </div>
+}
+
 export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: { t: Turn; onRetry: () => void; onEdit?: () => void; onFixKey?: () => void; split?: boolean; editor?: React.ReactNode; top?: React.ReactNode }) {
   const { t: tt, s: S } = useI()
   const [active, setActive] = useState(0)
@@ -295,7 +304,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
       </button>
       <Disc open={panelOpen}><div className="px-[1.4rem] pb-4">
         {t.mode && tt('mhow_' + t.mode) !== 'mhow_' + t.mode && <div className="mb-3 flex items-center gap-1.5 text-[0.75rem] leading-snug text-ink3"><ModeIcon name={t.mode} s={14} /><span>{tt('mhow_' + t.mode)}</span></div>}
-        {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{singleT ? null : tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution) === 'res_' + t.ac.resolution ? t.ac.resolution : tt('res_' + t.ac.resolution)}</span>}</div><Verdict text={locVerdict(NOW, t.ac.verdict)} /></div>}
+        {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{singleT ? null : tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution) === 'res_' + t.ac.resolution ? t.ac.resolution : tt('res_' + t.ac.resolution)}</span>}</div><Verdict text={locVerdict(NOW, t.ac.verdict)} />{t.ac.review && <FullReview text={t.ac.review} tt={tt} />}</div>}
         {singleT ? (!t.ac && !t.err ? <Sk n={2} /> : null) : t.panel && Object.keys(t.panel).length && !crewOpen ? <div className="border-t border-line pt-2.5"><button className="linkbtn text-[0.8125rem]" onClick={() => setCrewOpen(true)}>{tt('showCrew', { n: Object.keys(t.panel).length })}{chev(false)}</button></div> : t.panel ? <div className="crew">{Object.entries(t.panel).map(([k, v]: any) => {
           const full = locVerdict(NOW, v.reaction || ''), short = shorten(full, 320), can = short !== full.trim(), op = !!openQ[k]
           return <div key={k} className="border-t border-line py-3">
