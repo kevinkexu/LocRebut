@@ -1,4 +1,5 @@
 import type React from 'react'
+import { ModeIcon } from './ModePicker'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useI, NOW, tr, locVerdict, ptrLoc } from './i18n'
 import { Icon, Sk, nice, shorten, venueY } from './ui'
@@ -293,6 +294,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
         {chev(panelOpen, 14)}
       </button>
       <Disc open={panelOpen}><div className="px-[1.4rem] pb-4">
+        {t.mode && tt('mhow_' + t.mode) !== 'mhow_' + t.mode && <div className="mb-3 flex items-center gap-1.5 text-[0.75rem] leading-snug text-ink3"><ModeIcon name={t.mode} s={14} /><span>{tt('mhow_' + t.mode)}</span></div>}
         {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{singleT ? null : tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution) === 'res_' + t.ac.resolution ? t.ac.resolution : tt('res_' + t.ac.resolution)}</span>}</div><Verdict text={locVerdict(NOW, t.ac.verdict)} /></div>}
         {singleT ? (!t.ac && !t.err ? <Sk n={2} /> : null) : t.panel && Object.keys(t.panel).length && !crewOpen ? <div className="border-t border-line pt-2.5"><button className="linkbtn text-[0.8125rem]" onClick={() => setCrewOpen(true)}>{tt('showCrew', { n: Object.keys(t.panel).length })}{chev(false)}</button></div> : t.panel ? <div className="crew">{Object.entries(t.panel).map(([k, v]: any) => {
           const full = locVerdict(NOW, v.reaction || ''), short = shorten(full, 320), can = short !== full.trim(), op = !!openQ[k]

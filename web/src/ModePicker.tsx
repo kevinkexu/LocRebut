@@ -9,25 +9,49 @@ export type Mode = { name: string; label: string; doc: string; tag?: string; def
 
 export const modeLabel = (modes: Mode[] | undefined, name: string | undefined) => (modes || []).find(m => m.name === name)?.label || name || ''
 
+// Two groups, as the menu shows them: a judge or an area chair decides directly, or a simulated reviewer rewrites the review first.
+const SIM = new Set(['agentreview', 'liang'])
+export const modeGroup = (name?: string) => (name && SIM.has(name) ? 'sim' : 'direct')
+
+const P: Record<string, string[]> = {
+  outcome_judge: ['M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z', 'm9 12 2 2 4-4'],
+  whole_paper: ['m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z', 'm2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z', 'M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2'],
+  calibrated_panel: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'],
+  agentreview: ['M11.5 15H7a4 4 0 0 0-4 4v2', 'M21.38 16.62a1 1 0 0 0-3-3l-4 4.01a2 2 0 0 0-.51.85l-.84 2.87a.5.5 0 0 0 .62.62l2.87-.84a2 2 0 0 0 .85-.5z', 'M10 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8'],
+  liang: ['M12.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v9.5', 'M14 2v4a2 2 0 0 0 2 2h4', 'M13.38 15.62a1 1 0 0 0-3-3L5.37 17.63a2 2 0 0 0-.51.85l-.84 2.87a.5.5 0 0 0 .62.62l2.87-.84a2 2 0 0 0 .85-.5z'],
+}
+export const ModeIcon = ({ name, s = 16 }: { name: string; s?: number }) => <svg aria-hidden width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{(P[name] || P.whole_paper).map((d, i) => <path key={i} d={d} />)}</svg>
+
 export function ModePicker({ modes, value, onChange, open, setOpen }: { modes: Mode[]; value: string; onChange: (n: string) => void; open: boolean; setOpen: (o: boolean) => void }) {
   const narrow = useNarrow()
   const { t } = useI()
   if (!modes || modes.length < 2) return null
   const cur = modes.find(m => m.name === value) || modes.find(m => m.default) || modes[0]
+  const has = (k: string) => t(k) !== k
+  const row = (m: Mode) => {
+    const on = m.name === cur.name
+    const facts = has('mw_' + m.name)
+    return <button key={m.name} role="option" aria-selected={on} className={`mode-card ${on ? 'on' : ''}`} onClick={() => { onChange(m.name); setOpen(false) }}>
+      <span className="flex items-center gap-2"><span className={on ? 'text-ink' : 'text-ink3'}><ModeIcon name={m.name} /></span>
+        <span className="font-semibold">{m.label}</span>{m.default && <span className="pill r !py-0 !text-[0.6875rem]">{t('modeDefault')}</span>}
+        <span className={`ml-auto w-4 shrink-0 text-acc ${on ? '' : 'invisible'}`}><Icon n="check" s={15} /></span></span>
+      {facts ? <span className="mode-facts">
+        <b>{t('f_who')}</b><span>{t('mw_' + m.name)}</span>
+        <b>{t('f_reads')}</b><span>{t('mr_' + m.name)}{has('mrx_' + m.name) && <em> {t('mrx_' + m.name)}</em>}</span>
+        <b>{t('f_gives')}</b><span>{t('mg_' + m.name)}</span>
+      </span> : <span className="mt-1 block text-[0.75rem] leading-snug text-ink2">{m.doc}</span>}
+    </button>
+  }
+  const groups = (['direct', 'sim'] as const).map(g => ({ g, ms: modes.filter(m => modeGroup(m.name) === g) })).filter(x => x.ms.length)
   const body = <>
         <div className="text-ink">
           <div className="border-b border-line px-4 py-3"><div className="text-[0.9375rem] font-semibold">{t('judgeMode')}</div></div>
-          <div className="scroll max-h-[min(28rem,calc(100vh-12rem))] overflow-y-auto p-2" role="listbox" aria-label={t('judgeMode')}>
-            {modes.map(m => {
-              const on = m.name === cur.name
-              return <button key={m.name} role="option" aria-selected={on} className={`row-m mode-row !items-start ${on ? 'cur' : ''}`} onClick={() => { onChange(m.name); setOpen(false) }}>
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="flex flex-wrap items-center gap-1.5"><span className="font-semibold">{m.label}</span>{m.default && <span className="pill r !py-0 !text-[0.6875rem]">{t('modeDefault')}</span>}{m.tag && <span className="pill !py-0 !text-[0.6875rem]">{t('tag_' + m.tag) === 'tag_' + m.tag ? m.tag : t('tag_' + m.tag)}</span>}</span>
-                  <span className="mt-0.5 block text-[0.75rem] leading-snug text-ink2">{t('mdoc_' + m.name) === 'mdoc_' + m.name ? m.doc : t('mdoc_' + m.name)}</span>
-                </span>
-                <span className={`mt-0.5 w-4 shrink-0 text-acc ${on ? '' : 'invisible'}`}><Icon n="check" s={15} /></span>
-              </button>
-            })}
+          <div className="scroll max-h-[min(36rem,calc(100vh-10rem))] overflow-y-auto px-2.5 pb-2.5" role="listbox" aria-label={t('judgeMode')}>
+            {groups.map(({ g, ms }) => <div key={g} className="pt-3">
+              <div className="px-1.5 text-[0.75rem] font-semibold text-ink2">{t('grp_' + g)}</div>
+              <div className="mb-1.5 px-1.5 text-[0.71875rem] leading-snug text-ink3">{t('grp_' + g + '_sub')}</div>
+              <div className="flex flex-col gap-1.5">{ms.map(row)}</div>
+            </div>)}
           </div>
         </div>
       </>
@@ -44,7 +68,7 @@ export function ModePicker({ modes, value, onChange, open, setOpen }: { modes: M
         <span className="mode-pre hidden text-ink3 sm:inline">{t('judgeBy')}:</span>
         <span className="max-w-[min(12rem,34vw)] truncate">{cur.label}</span><Icon n="chevron-down" s={14} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
       </PopoverTrigger>
-      <GlassPopoverContent className="w-[min(25rem,calc(100vw-1.5rem))] glass-strong p-0" over="edge" side="top" align="end" sideOffset={10}>{body}</GlassPopoverContent>
+      <GlassPopoverContent className="w-[min(27rem,calc(100vw-1.5rem))] glass-strong p-0" over="edge" side="top" align="end" sideOffset={10}>{body}</GlassPopoverContent>
     </GlassPopover>
     )
   )

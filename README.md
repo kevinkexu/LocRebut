@@ -36,7 +36,7 @@ A run takes three inputs, all required: the review, your draft reply and the pap
 
 **Precedent Retrieval.** The **Precedents** panel retrieves how authors answered similar concerns in accepted papers, five per concern, from 365,776 concern–reply records of 24,287 accepted OpenReview papers, together with whether the reviewer then raised the score. This job does not use your paper.
 
-**Rebuttal Outcome Prediction.** The **Coverage and Citation Verification** marks each concern addressed, partially addressed or unaddressed, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites in the paper. The **Rebuttal Outcome Prediction** step then reads the whole draft and judges whether the reviewer will be satisfied (fully resolved, partially resolved or unresolved) and its score-increase probability. You choose the prediction method: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge, Multi-Agent Debate, AgentReview or Single-LLM Reviewer. The modes are registered in `dojo/simulate.py`, so another method can be added. AgentReview follows Jin et al. (2024) and Single-LLM Reviewer follows Liang et al. (2024).
+**Rebuttal Outcome Prediction.** The **Coverage and Citation Verification** marks each concern addressed, partially addressed or unaddressed, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites in the paper. The **Rebuttal Outcome Prediction** step then reads the whole draft and judges whether the reviewer will be satisfied (fully resolved, partially resolved or unresolved) and its score-increase probability. You choose the evaluation method. In direct judgment, a judge or an area chair judges the reply and gives the verdict: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge and Multi-Agent Debate. In reviewer simulation, a model plays the reviewer, rewrites the review, and the verdict comes from that review: AgentReview and Single-LLM Reviewer. The modes are registered in `dojo/simulate.py`, so another method can be added. AgentReview follows Jin et al. (2024) and Single-LLM Reviewer follows Liang et al. (2024).
 
 **Revision Rounds.** You revise the reply and run the next round. The same concerns are checked again, a grid shows how each concern moved across rounds, and the Rebuttal Outcome Prediction step sees the earlier rounds.
 
@@ -75,7 +75,7 @@ Open http://localhost:8501. The built front end is committed in `web/dist/`, so 
 - **Without a GPU,** set `RD_DEVICE=cpu` for the retrieval service. It then skips the reranker.
 - **Any model.** Every model is reached through the OpenAI chat-completions format. In the model picker, enter a base URL and key for OpenAI, OpenRouter, vLLM, SGLang, Ollama or LM Studio. With a local model, your review never leaves your machine.
 - **Full PDF parsing.** Install MinerU and set `RD_MINERU` to the path of `mineru-kit`. Without it, uploaded PDFs are read as plain text.
-- **Your own method.** Each stage is a replaceable module, and so is the prediction method. See [MODULES.md](MODULES.md).
+- **Your own method.** Each stage is a replaceable module, and so is the evaluation method. See [MODULES.md](MODULES.md).
 
 ## Results
 
@@ -91,12 +91,16 @@ All numbers are percentages.
 | Fusion | **75.5** | 61.3 | **75.2** | 58.0 |
 | + reranker | 74.5 | **62.0** | 73.8 | **61.3** |
 
-**Rebuttal outcome prediction** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement.
+**Rebuttal outcome prediction** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement. Always Fully Resolved is a reference row.
 
 | Method | DeepSeek V4.1 Flash Macro-F1 | QWK | Score-Increase AUROC | GPT-6 Luna Macro-F1 | QWK | Score-Increase AUROC |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|
+| *Reference* | | | | | | |
+| Always Fully Resolved | 26.3 | 0.0 | 50.0 | 26.3 | 0.0 | 50.0 |
+| *Reviewer simulation* | | | | | | |
 | Single-LLM Reviewer | 17.3 | 4.0 | 47.2 | 15.7 | 1.6 | **54.3** |
 | AgentReview | 34.1 | 14.7 | 55.1 | 25.0 | 9.5 | 48.6 |
+| *Direct judgment* | | | | | | |
 | LLM-as-a-Judge | 34.1 | **25.0** | **61.4** | 31.4 | 13.9 | 46.4 |
 | Rebuttal Dojo, LLM-as-a-Judge + Checks | **35.9** | 18.9 | 57.3 | **32.4** | **17.7** | 47.7 |
 

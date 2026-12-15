@@ -206,7 +206,7 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 <div class="col">
   <p><b>Review Point Extraction.</b> The review is split into concerns, each with its type and a major or minor tag.</p>
   <p><b>Precedent Retrieval.</b> The Precedents panel returns five precedents per concern from the library, each with the authors’ reply, whether the reviewer then raised the score, and a link to the discussion. This job reads only the review.</p>
-  <p><b>Rebuttal Outcome Prediction.</b> Coverage and Citation Verification marks every concern addressed, partially addressed or unaddressed, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites. A location your paper does not have is flagged. The Rebuttal Outcome Prediction step then reads the whole draft and judges whether the reviewer will be satisfied, as fully resolved, partially resolved or unresolved, with a score-increase probability. You choose the prediction method: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge, Multi-Agent Debate, AgentReview or Single-LLM Reviewer. Another method can be registered in <code>dojo/simulate.py</code>.</p>
+  <p><b>Rebuttal Outcome Prediction.</b> Coverage and Citation Verification marks every concern addressed, partially addressed or unaddressed, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites. A location your paper does not have is flagged. The Rebuttal Outcome Prediction step then reads the whole draft and judges whether the reviewer will be satisfied, as fully resolved, partially resolved or unresolved, with a score-increase probability. You choose the evaluation method. In direct judgment, a judge or an area chair judges the reply and gives the verdict: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge and Multi-Agent Debate. In reviewer simulation, a model plays the reviewer, rewrites the review, and the verdict comes from that review: AgentReview and Single-LLM Reviewer. Another method can be registered in <code>dojo/simulate.py</code>.</p>
 </div>
 <div class="col">
   <h2 id="rounds">Revision rounds</h2>
@@ -214,10 +214,10 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 </div>
 <figure class="wide">
   <div class="cards">
-    <img src="assets/card-rounds.jpg" width="1144" height="988" alt="The Revision Rounds card after four rounds on an ICLR 2023 review: a tile per round with the prediction method, the number of concerns addressed and the chance of a raise, and a grid of concerns by round">
+    <img src="assets/card-rounds.jpg" width="1144" height="988" alt="The Revision Rounds card after four rounds on an ICLR 2023 review: a tile per round with the evaluation method, the number of concerns addressed and the chance of a raise, and a grid of concerns by round">
     <img src="assets/card-check.jpg" width="1144" height="944" alt="The paper check of Round 2: each concern with its status, the change since Round 1, the location in the paper the reply cites, the quoted reply and the matching passage of the paper">
   </div>
-  <figcaption>Figure 2. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different prediction methods. Left, the revision rounds. Right, coverage and citation verification of the authors' reply, with major concerns first.</figcaption>
+  <figcaption>Figure 2. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different evaluation methods. Left, the revision rounds. Right, coverage and citation verification of the authors' reply, with major concerns first.</figcaption>
 </figure>
 <figure class="col">
   <img src="assets/card-sim.jpg" width="1144" height="914" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The Outcome Prediction card of a round judged by Multi-Agent Debate: the area chair's decision, then the member who role-plays the reviewer and the one who argues the authors' side">
@@ -239,19 +239,17 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
     </tbody>
   </table></div>
   <div class="tscroll"><table style="margin-top:28px">
-    <caption>Table 2. Rebuttal outcome prediction on 763 ICML 2026 review–reply pairs.</caption>
-    <thead><tr><th>Method</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th></tr></thead>
+    <caption>Table 2. Rebuttal outcome prediction on 763 ICML 2026 review–reply pairs. Always Fully Resolved is a reference row.</caption>
+    <thead><tr class="grp"><th></th><th colspan="3">DeepSeek V4.1 Flash</th><th colspan="3">GPT-6 Luna</th></tr><tr><th>Method</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th></tr></thead>
     <tbody>
-      <tr class="group"><td colspan="4">DeepSeek V4.1 Flash</td></tr>
-      <tr><td>Single-LLM Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td></tr>
-      <tr><td>AgentReview</td><td>34.1</td><td>14.7</td><td>55.1</td></tr>
-      <tr><td>LLM-as-a-Judge</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td></tr>
-      <tr><td>Rebuttal Dojo, LLM-as-a-Judge + Checks</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td></tr>
-      <tr class="group"><td colspan="4">GPT-6 Luna</td></tr>
-      <tr><td>Single-LLM Reviewer</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td></tr>
-      <tr><td>AgentReview</td><td>25.0</td><td>9.5</td><td>48.6</td></tr>
-      <tr><td>LLM-as-a-Judge</td><td>31.4</td><td>13.9</td><td>46.4</td></tr>
-      <tr><td>Rebuttal Dojo, LLM-as-a-Judge + Checks</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td></tr>
+      <tr class="group"><td colspan="7">Reference</td></tr>
+      <tr><td style="white-space:nowrap">Always Fully Resolved</td><td>26.3</td><td>0.0</td><td>50.0</td><td>26.3</td><td>0.0</td><td>50.0</td></tr>
+      <tr class="group"><td colspan="7">Reviewer simulation</td></tr>
+      <tr><td style="white-space:nowrap">Single-LLM Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td></tr>
+      <tr><td style="white-space:nowrap">AgentReview</td><td>34.1</td><td>14.7</td><td>55.1</td><td>25.0</td><td>9.5</td><td>48.6</td></tr>
+      <tr class="group"><td colspan="7">Direct judgment</td></tr>
+      <tr><td style="white-space:nowrap">LLM-as-a-Judge</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td><td>31.4</td><td>13.9</td><td>46.4</td></tr>
+      <tr><td style="white-space:nowrap">Rebuttal Dojo, LLM-as-a-Judge + Checks</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td></tr>
     </tbody>
   </table></div>
 </div>

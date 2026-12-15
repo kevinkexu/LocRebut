@@ -18,9 +18,9 @@ Configuration is read from `RD_PIPELINE` (a JSON string or a path to a JSON file
 {"retriever": {"method": "bm25", "k": 8}, "panel": {"backend": "deepseek"}, "outlook": {"impl": "none"}}
 ```
 
-## Prediction methods
+## Evaluation methods
 
-With a paper, the last step is called through `dojo/simulate.py`, which keeps a registry of prediction methods. The page lists them in `/api/config` (`modes`) and sends the chosen one as the request field `simulator`; `RD_SIMULATOR` sets the server default (`outcome_judge`). A mode is a function
+With a paper, the last step is called through `dojo/simulate.py`, which keeps a registry of evaluation methods. The page lists them in `/api/config` (`modes`) and sends the chosen one as the request field `simulator`; `RD_SIMULATOR` sets the server default (`outcome_judge`). A mode is a function
 
 ```python
 @register("my_method", "one-line description", label="My Method", order=60)
