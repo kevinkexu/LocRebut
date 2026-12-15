@@ -91,7 +91,14 @@ All numbers are percentages.
 | Fusion | **75.5** | 61.3 | **75.2** | 58.0 |
 | + reranker | 74.5 | **62.0** | 73.8 | **61.3** |
 
-Results for rebuttal outcome prediction are in the paper.
+**Rebuttal outcome prediction** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement.
+
+| Method | DeepSeek V4.1 Flash Macro-F1 | QWK | Score-Increase AUROC | GPT-6 Luna Macro-F1 | QWK | Score-Increase AUROC |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Single-LLM Reviewer | 17.3 | 4.0 | 47.2 | 15.7 | 1.6 | **54.3** |
+| AgentReview | 34.1 | 14.7 | 55.1 | 25.0 | 9.5 | 48.6 |
+| LLM-as-a-Judge | 34.1 | **25.0** | **61.4** | 31.4 | 13.9 | 46.4 |
+| Rebuttal Dojo, LLM-as-a-Judge + Checks | **35.9** | 18.9 | 57.3 | **32.4** | **17.7** | 47.7 |
 
 ## Reproduce the experiments
 
