@@ -416,3 +416,10 @@ html, body { overflow-x: clip; }
 .mode-cmp td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .mode-cmp tr:last-child td { border-bottom: 0; }
 .mode-cmp td:first-child { font-weight: 600; color: var(--ink); }
+/* Menus and popovers stay readable on any engine: a near-opaque surface sits above the refraction canvas, in its own stacking context; the blur is decoration only. */
+:root { --menu-bg: rgba(248, 250, 252, .99); }
+[data-theme=dark] { --menu-bg: rgba(28, 31, 40, .99); }
+.glass-strong[data-glass-popup] { isolation: isolate; transform: translateZ(0); z-index: 60; background: var(--menu-bg); }
+.glass-strong[data-glass-popup] > [data-glass-list] { position: relative; z-index: 1; background: var(--menu-bg); border-radius: inherit; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --menu-bg: #f8fafc; } [data-theme=dark] { --menu-bg: #1c1f28; } }
+.glass-strong[data-glass-popup] > canvas { opacity: 0; }
