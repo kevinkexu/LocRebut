@@ -260,7 +260,6 @@ export default function App() {
     <button className="chip shrink-0 !px-3 !py-1 !text-[0.75rem]" onClick={() => pdfRef.current?.click()}>{t('msRemove')}</button>
   </div> : <div className="flex min-w-0 flex-wrap items-center gap-2">{pdfInput}
     <button className="chip" disabled={msBusy} onClick={() => pdfRef.current?.click()}>{msBusy ? <span className="spin" /> : <Icon n="plus" s={15} />}{msBusy ? t('parsing') : t('paperPdf')}</button>
-    {!msBusy && !msErr && <span className="text-[0.8125rem] text-ink3">{t('paperHint')}</span>}
     {msErr && <span className="text-[0.8125rem] text-err">{msErr}</span>}
   </div>
   const q = query.trim().toLowerCase()
@@ -394,11 +393,9 @@ export default function App() {
               <div className="w-full" style={{ maxWidth: wide ? 'min(70rem, 100%)' : 'min(var(--cw), 100%)' }}>
                 <h1 className="mt-0 mb-7 text-center text-[clamp(1.75rem,3vw,2.25rem)] leading-tight font-semibold tracking-tight text-balance">{t('greeting')}</h1>
                 {phone && exChips}
-                {phone && cfg?.examples?.length > 0 && <p className="mt-0 mb-3 text-center text-[0.75rem] text-ink3">{t('examplesNote')}</p>}
                 {wide ? pair : startCards}
                 {!phone && cfg?.examples?.length > 0 && <div className="mt-5 flex flex-wrap justify-center gap-2">{cfg.examples.map((e: any) => (
                   <button key={e.name} className={`chip ${exSel?.name === e.name ? 'on' : ''}`} title={e.title} onClick={() => { setInput(e.review); setDraft(e.draft || ''); setExSel(e); if (e.ms) useSample(e.ms); setTimeout(() => { document.querySelectorAll('.pair textarea').forEach(x => { x.scrollTop = 0 }); taRef.current?.focus({ preventScroll: true }); if (taRef.current) taRef.current.scrollTop = 0 }, 30) }}>{e.venue ? <span className="text-ink3">{e.venue}</span> : null}{t('ex:' + e.name) === 'ex:' + e.name ? e.name : t('ex:' + e.name)}</button>))}</div>}
-                {!phone && cfg?.examples?.length > 0 && <p className="mt-3 mb-0 text-center text-[0.8125rem] text-ink3">{t('examplesNote')}</p>}
               </div>
             </div>
           ) : wide && shown ? (

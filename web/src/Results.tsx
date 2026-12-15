@@ -43,7 +43,7 @@ export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string;
   const order = names.map((_, ci) => ci).sort((a, b) => (SEV[sevOf(a)] ?? 2) - (SEV[sevOf(b)] ?? 2) || a - b)
   return (
     <div className="glass pane rise rounds">
-      <div className="head-row"><h2 className="h">{tt('rounds')}</h2><span className="text-[0.8125rem] text-ink3">{tt('roundsSub')}</span></div>
+      <div className="head-row"><h2 className="h">{tt('rounds')}</h2></div>
       <div ref={strip} className="round-tiles scroll" role="tablist" aria-label={tt('rounds')}>
         {turns.map((x, i) => {
           const r = x.checks ? x.checks.filter((c: any) => c.status === 'resolved').length : null, p = x.ac?.prob, d = x.ac?.delta
@@ -186,7 +186,7 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
   const r = checks.filter(c => c.status === 'resolved').length
   return (
     <div className="glass pane rise">
-      <div className="head-row"><h2 className="h">{tt('diag')}</h2>{reused && <span className="text-[0.8125rem] text-ink3">{tt('tracking', { n: checks.length })}</span>}</div>
+      <div className="head-row"><h2 className="h">{tt('diag')}</h2></div>
       <div className="diag-score">
         <b className="num">{tt('dCoverMain', { r, n: checks.length })}</b>
         <div className="diag-bar">{checks.map((c: any) => <i key={c.concern} className={c.status} />)}</div>

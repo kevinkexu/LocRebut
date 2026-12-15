@@ -16,7 +16,7 @@ export function ModePicker({ modes, value, onChange, open, setOpen }: { modes: M
   const cur = modes.find(m => m.name === value) || modes.find(m => m.default) || modes[0]
   const body = <>
         <div className="text-ink">
-          <div className="border-b border-line px-4 py-3"><div className="text-[0.9375rem] font-semibold">{t('judgeMode')}</div><div className="mt-0.5 text-[0.75rem] text-ink3">{t('judgeModeSub')}</div></div>
+          <div className="border-b border-line px-4 py-3"><div className="text-[0.9375rem] font-semibold">{t('judgeMode')}</div></div>
           <div className="scroll max-h-[min(28rem,calc(100vh-12rem))] overflow-y-auto p-2" role="listbox" aria-label={t('judgeMode')}>
             {modes.map(m => {
               const on = m.name === cur.name
