@@ -286,10 +286,11 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
 
     {S.showPanel && <div id={'sim-' + t.id} className="glass rise">
       <button className="panel-head" aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>
-        <span className="flex min-w-0 flex-col items-start"><span className="h">{tt('verdict')}</span>{t.modeLabel && <span className="text-[0.75rem] font-normal text-ink3">{t.modeLabel}</span>}</span>
-        <span className="flex-1" />
+        <span className="flex shrink-0 flex-col items-start whitespace-nowrap"><span className="h">{tt('verdict')}</span>{t.modeLabel && <span className="text-[0.75rem] font-normal text-ink3">{t.modeLabel}</span>}</span>
+        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5">
         {t.ac?.prob != null && <span className={`pill ${t.ac.prob < 0.5 ? 'k' : 'r'}`} title={tt('raiseTip')}>{tt('acProb', { p: Math.round(t.ac.prob * 100) })}</span>}{t.ac?.delta != null && <span className={`pill ${t.ac.delta > 0 ? 'r' : t.ac.delta < 0 ? 'k' : ''}`}>{tt('acDelta', { d: (t.ac.delta > 0 ? '+' : '') + Math.round(t.ac.delta * 100), n: t.vs || Math.max(1, t.round - 1) })}</span>}
         {vals.length > 1 ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt('stillHold', { h: hold, m: vals.length })}</span> : vals.length ? <span className={`pill ${hold ? 'k' : 'r'}`}>{tt('crewOne', { s: hold ? tt('holds') : tt('softens') })}</span> : !t.ac && !t.err && <span className="spin text-ink3" />}
+        </span>
         {chev(panelOpen, 14)}
       </button>
       <Disc open={panelOpen}><div className="px-[1.4rem] pb-4">
