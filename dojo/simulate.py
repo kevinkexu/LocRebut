@@ -105,7 +105,7 @@ def history_block(history, concerns, this_round):
             L.append("Check against the paper: " + "; ".join(f"concern {i + 1} {STATUS_WORD[s]}" for i, s in enumerate(r["status"]) if i < len(concerns)))
         for k, v in r["reactions"].items():
             if v: L.append(f"[{k}] {v}")
-        if r["verdict"]: L.append(("Area chair" if r["reactions"] else "Verdict") + f": {r['verdict']}" + (f" (chance of a raise {round(r['prob'] * 100)}%)" if r["prob"] is not None else ""))
+        if r["verdict"]: L.append(("Area Chair" if r["reactions"] else "Verdict") + f": {r['verdict']}" + (f" (chance of a raise {round(r['prob'] * 100)}%)" if r["prob"] is not None else ""))
     prev = history[-1]["round"]
     L.append(f"\nThis is Round {this_round}. Judge the current reply on its own merits, not on the fact that it was revised. "
              f"In your reaction, first say in a few words what changed since Round {prev}: which concern is now answered and which is still missing.")
@@ -167,16 +167,16 @@ def _says(text):
 
 def _out(r, who, checks=None, concerns=None):
     res = r.get("res"); p = r.get("prob")
-    word = {"fully_resolved": "The main concerns look answered.", "partially_resolved": "Some important concerns still look open.",
+    word = {"fully_resolved": "The main concerns look addressed.", "partially_resolved": "Some important concerns still look open.",
             "partially_resolved_or_unresolved": "The main concerns look unresolved."}.get(res, "No verdict.")
     why = _says(r.get("text")) if r.get("text") else ""
     if not why and res != "fully_resolved" and checks:
         op = _open(checks, concerns)
-        if op: why = f"The grounding check still finds {len(op)} of {len(checks)} concerns open."
+        if op: why = f"Coverage and citation verification still finds {len(op)} of {len(checks)} concerns not fully addressed."
     rationale = (word + " " + why).strip()
     panel = {}
     for name, view, holds in r.get("briefs") or []:
-        name = {"Reviewer (role-playing the author of this review)": "Your reviewer (role-played)"}.get(name, name)
+        name = {"Reviewer (role-playing the author of this review)": "Simulated Reviewer", "Author advocate": "Author Advocate"}.get(name, name)
         panel[name] = dict(prob=None if holds is None else (0.2 if holds else 0.8), reaction=view)
     ac = dict(prob=p, verdict=rationale, resolution=res)
     return dict(panel=panel or {who: dict(prob=p, reaction=rationale)}, ac=ac, resolution=res, raise_prob=p, rationale=rationale)
@@ -210,14 +210,14 @@ def _agentreview(backend, review, reply, concerns, flat, checks, evidence_texts,
 
 @register("calibrated_panel", "Multi-agent panel: one agent plays this reviewer, one argues the authors' side, an area chair decides on the major concerns.")
 def _calibrated_panel(backend, review, reply, concerns, flat, checks, evidence_texts, history, cfg, this_round=1, manuscript=None, title="", **kw):
-    return _run("sim_calpanel", {"noknn"}, backend, review, reply, concerns, flat, checks, evidence_texts, history, manuscript, title, who="Area chair")
+    return _run("sim_calpanel", {"noknn"}, backend, review, reply, concerns, flat, checks, evidence_texts, history, manuscript, title, who="Area Chair")
 
 
 # the mode menu of the page, best first (the evaluation's ranking; no scores are shown)
 for _n, _label, _tag, _doc, _order, _kind in [
-    ("outcome_judge", "LLM-as-a-Judge + Checks", "", "Reads the paper, the review, your reply and Dojo's concern-by-concern grounding check, then predicts whether the reviewer will be satisfied.", 10, "single"),
-    ("whole_paper", "LLM-as-a-Judge", "", "Reads only the paper, the review and your reply, without Dojo's grounding check.", 20, "single"),
-    ("calibrated_panel", "Multi-Agent Debate", "Rehearsal", "Watch a committee argue: one member role-plays your reviewer, one argues your side, and an area chair decides. It judges strictly.", 30, "panel"),
+    ("outcome_judge", "LLM-as-a-Judge + Checks", "", "Reads the paper, the review, your reply and Dojo's concern-by-concern coverage and citation verification, then predicts whether the reviewer will be satisfied.", 10, "single"),
+    ("whole_paper", "LLM-as-a-Judge", "", "Reads only the paper, the review and your reply, without Dojo's coverage and citation verification.", 20, "single"),
+    ("calibrated_panel", "Multi-Agent Debate", "", "Watch a committee argue: one member role-plays your reviewer, one argues your side, and an area chair decides. It judges strictly.", 30, "panel"),
     ("agentreview", "AgentReview", "", "A simulated reviewer takes on the original reviewer's persona, as in AgentReview, and updates the review and score after your reply.", 40, "single"),
     ("liang", "Single-LLM Reviewer", "", "One simulated reviewer re-reads the paper with your reply and writes an updated review.", 50, "single")]:
     if _n in META: META[_n].update(label=_label, tag=_tag, doc=_doc, order=_order, kind=_kind)

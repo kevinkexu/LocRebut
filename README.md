@@ -25,20 +25,20 @@
 </p>
 
 <p align="center">
-  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Draft Rounds panel, the Readiness judgment by LLM-as-a-Judge + Checks and the Grounding Check"></a>
+  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Revision Rounds panel, the Outcome Prediction by LLM-as-a-Judge + Checks and Coverage and Citation Verification"></a>
 </p>
 
 ## How it works
 
-<p align="center"><img src="assets/system.png" width="100%" alt="The review is split into concerns. For each concern, one lane shows how similar concerns were answered (Precedents) and the other judges whether the reply will satisfy the reviewer (Grounding Check, then Readiness). The author revises and runs the next round."></p>
+<p align="center"><img src="assets/system.png" width="100%" alt="The review is split into concerns. For each concern, one lane retrieves precedents (Precedent Retrieval) and the other judges whether the reply will satisfy the reviewer (Coverage and Citation Verification, then Rebuttal Outcome Prediction). The author revises and runs the next round."></p>
 
-A run takes three inputs, all required: the review, your draft reply and the paper PDF. **Concern Splitting** turns the review into concerns, each with its type and a major or minor tag. Then two jobs run for every concern.
+A run takes three inputs, all required: the review, your draft reply and the paper PDF. **Review Point Extraction** turns the review into concerns, each with its type and a major or minor tag. Then two jobs run for every concern.
 
-**Showing How Similar Concerns Were Answered.** The **Precedents** panel retrieves how authors answered similar concerns in accepted papers, five per concern, from 365,776 concern–reply records of 24,287 accepted OpenReview papers, together with whether the reviewer then raised the score. This job does not use your paper.
+**Precedent Retrieval.** The **Precedents** panel retrieves how authors answered similar concerns in accepted papers, five per concern, from 365,776 concern–reply records of 24,287 accepted OpenReview papers, together with whether the reviewer then raised the score. This job does not use your paper.
 
-**Judging Whether the Reply Will Satisfy the Reviewer.** The **Grounding Check** marks each concern answered, partly answered or not answered, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites in the paper. The **Readiness** step then reads the whole draft and judges whether the reviewer will be satisfied (fully resolved, partially resolved or unresolved) and how likely a score raise is. You choose the Readiness mode: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge, Multi-Agent Debate, AgentReview or Single-LLM Reviewer. The modes are registered in `dojo/simulate.py`, so another method can be added. AgentReview follows Jin et al. (2024) and Single-LLM Reviewer follows Liang et al. (2024).
+**Rebuttal Outcome Prediction.** The **Coverage and Citation Verification** marks each concern addressed, partially addressed or unaddressed, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites in the paper. The **Rebuttal Outcome Prediction** step then reads the whole draft and judges whether the reviewer will be satisfied (fully resolved, partially resolved or unresolved) and its score-increase probability. You choose the prediction method: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge, Multi-Agent Debate, AgentReview or Single-LLM Reviewer. The modes are registered in `dojo/simulate.py`, so another method can be added. AgentReview follows Jin et al. (2024) and Single-LLM Reviewer follows Liang et al. (2024).
 
-**Draft Rounds.** You revise the reply and run the next round. The same concerns are checked again, a grid shows how each concern moved across rounds, and the Readiness step sees the earlier rounds.
+**Revision Rounds.** You revise the reply and run the next round. The same concerns are checked again, a grid shows how each concern moved across rounds, and the Rebuttal Outcome Prediction step sees the earlier rounds.
 
 **Parsing the paper.** The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with [MinerU](https://github.com/opendatalab/MinerU), so tables, figures and sections are read in full. A PDF you upload to the online demo is read as plain text with pypdf, and the page says so. Run it yourself with MinerU installed and set `RD_MINERU` to its `mineru-kit` command for the full parse.
 
@@ -75,7 +75,7 @@ Open http://localhost:8501. The built front end is committed in `web/dist/`, so 
 - **Without a GPU,** set `RD_DEVICE=cpu` for the retrieval service. It then skips the reranker.
 - **Any model.** Every model is reached through the OpenAI chat-completions format. In the model picker, enter a base URL and key for OpenAI, OpenRouter, vLLM, SGLang, Ollama or LM Studio. With a local model, your review never leaves your machine.
 - **Full PDF parsing.** Install MinerU and set `RD_MINERU` to the path of `mineru-kit`. Without it, uploaded PDFs are read as plain text.
-- **Your own method.** Each stage is a replaceable module, and so is the Readiness mode. See [MODULES.md](MODULES.md).
+- **Your own method.** Each stage is a replaceable module, and so is the prediction method. See [MODULES.md](MODULES.md).
 
 ## Results
 
@@ -91,7 +91,7 @@ All numbers are percentages.
 | Fusion | **75.5** | 61.3 | **75.2** | 58.0 |
 | + reranker | 74.5 | **62.0** | 73.8 | **61.3** |
 
-**Readiness** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement.
+**Rebuttal outcome prediction** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement.
 
 | Method | DeepSeek V4.1 Flash Macro-F1 | QWK | Raise AUROC | GPT-6 Luna Macro-F1 | QWK | Raise AUROC |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -102,7 +102,7 @@ All numbers are percentages.
 
 ## Reproduce the experiments
 
-The library and the retrieval test sets are in the [dataset](https://huggingface.co/datasets/xxxxxxk/rebuttal-dojo). Download it into `exp/` as above, or point `DOJO_ROOT` at it. The experiment code is in `experiments/`: `judge.py` and `metrics.py` judge and score precedent retrieval, and `icml_eval.py` runs the Readiness evaluation on ICML 2026.
+The library and the retrieval test sets are in the [dataset](https://huggingface.co/datasets/xxxxxxk/rebuttal-dojo). Download it into `exp/` as above, or point `DOJO_ROOT` at it. The experiment code is in `experiments/`: `judge.py` and `metrics.py` judge and score precedent retrieval, and `icml_eval.py` runs the rebuttal outcome prediction evaluation on ICML 2026.
 
 ## Repository layout
 

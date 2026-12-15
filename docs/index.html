@@ -168,7 +168,7 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
     <li><a href="#review">A marked-up review</a></li>
     <li><a href="#why">Why precedent</a></li>
     <li><a href="#how">How it works</a></li>
-    <li><a href="#rounds">Draft rounds</a></li>
+    <li><a href="#rounds">Revision rounds</a></li>
     <li><a href="#results">Results</a></li>
     <li><a href="#local">Running it yourself</a></li>
   </ol>
@@ -177,7 +177,7 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 <section class="mark" id="review" aria-label="A sample review marked up by Rebuttal Dojo">
   <div class="sheet">
     <h2>A marked-up review</h2>
-    <div class="label blk"><b>The review</b><span>Click an underlined concern. <span class="done" style="color:var(--done)">Green</span> is answered, <span class="open" style="color:var(--open)">red</span> is still open.</span></div>
+    <div class="label blk"><b>The review</b><span>Click an underlined concern. <span class="done" style="color:var(--done)">Green</span> is addressed, <span class="open" style="color:var(--open)">red</span> is unaddressed.</span></div>
     <p class="text" id="rtext">The paper proposes a retrieval-augmented agent for tool use and reports gains on three benchmarks. However, <span class="c done" tabindex="0" role="button">the comparison omits recent strong baselines such as ReAct with self-consistency and the fine-tuned variants from prior work, so it is hard to tell whether the improvement comes from the method or from the stronger backbone</span><sup class="done">1</sup>. <span class="c open" tabindex="0" role="button">The ablation does not isolate the retrieval depth k</span><sup class="open">2</sup>, and <span class="c open" tabindex="0" role="button">the reported gain of 0.8 points on the main benchmark is within the variance across seeds</span><sup class="open">3</sup>. Finally, <span class="c open" tabindex="0" role="button">the notation in Section 3 is hard to follow: the symbols for the memory state and the query are reused with different meanings, and Table 2 does not say which numbers are averages</span><sup class="open">4</sup>.</p>
     <div class="note open" id="note" aria-live="polite"></div>
     <div class="draft">
@@ -194,34 +194,34 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 </div>
 <aside class="aside" style="margin-top:104px">The library holds 365,776 concern–reply records from 24,287 accepted papers at ICLR 2023–2025, ICML 2025 and NeurIPS 2023–2025.</aside>
 <div class="col">
-  <p>Rebuttal Dojo takes the review, your draft reply and the paper PDF and does two jobs for every concern of the review. It shows how authors successfully answered similar concerns in accepted papers, and its Readiness step judges whether the current reply will satisfy the reviewer after checking each concern and each pointer of the reply against the manuscript. You revise the draft and run the next round, and the Readiness step sees the earlier rounds. <b>It never writes the reply for you.</b></p>
+  <p>Rebuttal Dojo takes the review, your draft reply and the paper PDF and does two jobs for every concern of the review. It shows how authors successfully answered similar concerns in accepted papers, and its Rebuttal Outcome Prediction step judges whether the current reply will satisfy the reviewer after checking each concern and each pointer of the reply against the manuscript. You revise the draft and run the next round, and the Rebuttal Outcome Prediction step sees the earlier rounds. <b>It never writes the reply for you.</b></p>
 
   <h2 id="how">How it works</h2>
   <p>A run takes three inputs, all required: the review, your draft reply and your paper as a PDF. The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with MinerU, so tables, figures and sections are read in full, and their own discussions are left out of the precedents. A PDF you upload to the online demo is read as plain text, and the page says so.</p>
 </div>
 <figure class="wide">
-  <div class="figscroll"><a href="assets/system.png"><img src="assets/system.png" width="2000" height="887" style="display:block;width:100%;height:auto" alt="The review is split into concerns. For each concern, one lane shows how similar concerns were answered (Precedents) and the other judges whether the reply will satisfy the reviewer (Grounding Check, then Readiness). The author revises and runs the next round."></a></div>
-  <figcaption>Figure 1. The two jobs Rebuttal Dojo runs for every concern of the review, and the draft rounds around them.</figcaption>
+  <div class="figscroll"><a href="assets/system.png"><img src="assets/system.png" width="2000" height="887" style="display:block;width:100%;height:auto" alt="The review is split into concerns. For each concern, one lane retrieves precedents (Precedent Retrieval) and the other judges whether the reply will satisfy the reviewer (Coverage and Citation Verification, then Rebuttal Outcome Prediction). The author revises and runs the next round."></a></div>
+  <figcaption>Figure 1. The two jobs Rebuttal Dojo runs for every concern of the review, and the revision rounds around them.</figcaption>
 </figure>
 <div class="col">
-  <p><b>Concern Splitting.</b> The review is split into concerns, each with its type and a major or minor tag.</p>
-  <p><b>Showing How Similar Concerns Were Answered.</b> The Precedents panel returns five precedents per concern from the library, each with the authors’ reply, whether the reviewer then raised the score, and a link to the discussion. This job reads only the review.</p>
-  <p><b>Judging Whether the Reply Will Satisfy the Reviewer.</b> The Grounding Check marks every concern answered, partly answered or not answered, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites. A location your paper does not have is flagged. The Readiness step then reads the whole draft and judges whether the reviewer will be satisfied, as fully resolved, partially resolved or unresolved, with a raise probability. You choose the mode: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge, Multi-Agent Debate, AgentReview or Single-LLM Reviewer. Another method can be registered in <code>dojo/simulate.py</code>.</p>
+  <p><b>Review Point Extraction.</b> The review is split into concerns, each with its type and a major or minor tag.</p>
+  <p><b>Precedent Retrieval.</b> The Precedents panel returns five precedents per concern from the library, each with the authors’ reply, whether the reviewer then raised the score, and a link to the discussion. This job reads only the review.</p>
+  <p><b>Rebuttal Outcome Prediction.</b> Coverage and Citation Verification marks every concern addressed, partially addressed or unaddressed, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites. A location your paper does not have is flagged. The Rebuttal Outcome Prediction step then reads the whole draft and judges whether the reviewer will be satisfied, as fully resolved, partially resolved or unresolved, with a score-increase probability. You choose the prediction method: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge, Multi-Agent Debate, AgentReview or Single-LLM Reviewer. Another method can be registered in <code>dojo/simulate.py</code>.</p>
 </div>
 <div class="col">
-  <h2 id="rounds">Draft rounds</h2>
-  <p>You revise the reply and run the next round. The same concerns are checked again, a grid shows how each one moved from round to round, and the Readiness step sees your earlier replies and its earlier judgments before it judges the new one.</p>
+  <h2 id="rounds">Revision rounds</h2>
+  <p>You revise the reply and run the next round. The same concerns are checked again, a grid shows how each one moved from round to round, and the Rebuttal Outcome Prediction step sees your earlier replies and its earlier judgments before it judges the new one.</p>
 </div>
 <figure class="wide">
   <div class="cards">
-    <img src="assets/card-rounds.jpg" width="1144" height="988" alt="The Draft Rounds card after four rounds on an ICLR 2023 review: a tile per round with the Readiness mode, the number of concerns answered and the chance of a raise, and a grid of concerns by round">
+    <img src="assets/card-rounds.jpg" width="1144" height="988" alt="The Revision Rounds card after four rounds on an ICLR 2023 review: a tile per round with the prediction method, the number of concerns addressed and the chance of a raise, and a grid of concerns by round">
     <img src="assets/card-check.jpg" width="1144" height="944" alt="The paper check of Round 2: each concern with its status, the change since Round 1, the location in the paper the reply cites, the quoted reply and the matching passage of the paper">
   </div>
-  <figcaption>Figure 2. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different Readiness modes. Left, the draft rounds. Right, the grounding check of the authors' reply, with major concerns first.</figcaption>
+  <figcaption>Figure 2. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different prediction methods. Left, the revision rounds. Right, coverage and citation verification of the authors' reply, with major concerns first.</figcaption>
 </figure>
 <figure class="col">
-  <img src="assets/card-sim.jpg" width="1144" height="914" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The readiness card of a round judged by Multi-Agent Debate: the area chair's decision, then the member who role-plays the reviewer and the one who argues the authors' side">
-  <figcaption>Figure 3. The Readiness card of the same example judged by Multi-Agent Debate.</figcaption>
+  <img src="assets/card-sim.jpg" width="1144" height="914" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The Outcome Prediction card of a round judged by Multi-Agent Debate: the area chair's decision, then the member who role-plays the reviewer and the one who argues the authors' side">
+  <figcaption>Figure 3. The Outcome Prediction card of the same example judged by Multi-Agent Debate.</figcaption>
 </figure>
 
 <div class="col">
@@ -239,7 +239,7 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
     </tbody>
   </table></div>
   <div class="tscroll"><table style="margin-top:28px">
-    <caption>Table 2. Readiness on 763 ICML 2026 review–reply pairs.</caption>
+    <caption>Table 2. Rebuttal outcome prediction on 763 ICML 2026 review–reply pairs.</caption>
     <thead><tr><th>Method</th><th>Macro-F1</th><th>QWK</th><th>Raise AUROC</th></tr></thead>
     <tbody>
       <tr class="group"><td colspan="4">DeepSeek V4.1 Flash</td></tr>
@@ -279,22 +279,22 @@ RD_RETR_URL=http://127.0.0.1:8765 python dojo/server.py --port 8501</pre>
 <script>
 // One recorded run: for each concern, the verdict, what the draft lacks or where it answers, and one retrieved precedent.
 const C = [
-  {k:"done", cue:"answered", head:"1. Missing baselines: answered", first:"Where the draft answers it",
+  {k:"done", cue:"addressed", head:"1. Missing baselines: addressed", first:"Where the draft answers it",
    text:"“We have added the requested baselines: ReAct with self-consistency reaches 61.2 and the fine-tuned variant 63.5, versus 65.1 for our method under the same backbone.”",
    concern:"Gains may come from the FAENet backbone rather than the method; comparison with the EGNN backbone used by baselines is needed.",
    reply:"A matched 2.2M-parameter CSPNet ablation on MP20 gave 98.84 validity and 81.33 U.N. versus 99.47 and 83.40 for SGEquiDiff, showing any periodic-translation-invariant backbone suffices.",
    venue:"NeurIPS 2025", out:"The reviewer raised the score.", id:"NWP8KYKC0c"},
-  {k:"open", cue:"still open", head:"2. Missing ablation: still open", first:"What the draft lacks",
+  {k:"open", cue:"unaddressed", head:"2. Missing ablation: unaddressed", first:"What the draft lacks",
    text:"The draft never reports any k-sweep or ablation isolating retrieval depth, so the effect of k remains unaddressed.",
    concern:"An ablation on the effect of top-k in the sparse gate is missing.",
    reply:"New table shows top-1 gives VOC Recall 22.42 versus top-2 39.04 and top-3 38.57, since top-3’s third weight is tiny; table promised for final version.",
    venue:"ICLR 2024", out:"No reply from the reviewer is on record.", id:"rTDyN8yajn"},
-  {k:"open", cue:"still open", head:"3. Significance: still open", first:"What the draft lacks",
+  {k:"open", cue:"unaddressed", head:"3. Significance: unaddressed", first:"What the draft lacks",
    text:"The draft gives no variance, seed counts, or significance test to show the 0.8-point gain exceeds seed noise.",
    concern:"Only three seeds without confidence intervals, so claimed gains may not be statistically significant.",
    reply:"Added three more seeds with intervals (Cheetah-Dir 1189.4±41.5 vs LILAC 757.7±94.9; Cheetah-Vel −97.8±2.8 vs −154.6±2.5) and promised more seeds in the final version.",
    venue:"NeurIPS 2025", out:"The reviewer raised the score.", id:"MmjW4VGKbh"},
-  {k:"open", cue:"still open", head:"4. Clarity: still open", first:"What the draft lacks",
+  {k:"open", cue:"unaddressed", head:"4. Clarity: unaddressed", first:"What the draft lacks",
    text:"The draft only promises to rename the memory symbol and caption Table 2, without clarifying the query symbol reuse or providing a notation table.",
    concern:"Presentation compromised by typos and inconsistent notation in Section 3; symbols redefined and NS-Pooling introduced but unused.",
    reply:"Apologized and rewrote Equations 2–5 with explicit time indices and consistent symbols, defined the final-layer and pooled representations, and committed to thorough proofreading.",

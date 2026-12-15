@@ -18,9 +18,9 @@ Configuration is read from `RD_PIPELINE` (a JSON string or a path to a JSON file
 {"retriever": {"method": "bm25", "k": 8}, "panel": {"backend": "deepseek"}, "outlook": {"impl": "none"}}
 ```
 
-## Readiness modes
+## Prediction methods
 
-With a paper, the last step is called through `dojo/simulate.py`, which keeps a registry of Readiness modes. The page lists them in `/api/config` (`modes`) and sends the chosen one as the request field `simulator`; `RD_SIMULATOR` sets the server default (`outcome_judge`). A mode is a function
+With a paper, the last step is called through `dojo/simulate.py`, which keeps a registry of prediction methods. The page lists them in `/api/config` (`modes`) and sends the chosen one as the request field `simulator`; `RD_SIMULATOR` sets the server default (`outcome_judge`). A mode is a function
 
 ```python
 @register("my_method", "one-line description", label="My Method", order=60)
@@ -29,7 +29,7 @@ def my_method(backend, review, reply, concerns, flat, checks, evidence_texts, hi
             "raise_prob": p, "rationale": text}
 ```
 
-where `checks` are the per-concern verdicts of the grounding check, `evidence_texts` the passages of the paper for each concern, `flat` the precedents, `manuscript` the parsed paper, and `history` the earlier rounds of this discussion (up to three; each with the reply, the per-concern status, the chance of a raise, the verdict and the mode). A mode registered with `kind="panel"` may also return `"panel": {name: {"prob": p, "reaction": text}}`, which the page shows under the verdict. Modules named in `RD_SIM_PLUGINS` are imported at start, so a method can live outside this repository.
+where `checks` are the per-concern verdicts of coverage and citation verification, `evidence_texts` the passages of the paper for each concern, `flat` the precedents, `manuscript` the parsed paper, and `history` the earlier rounds of this discussion (up to three; each with the reply, the per-concern status, the chance of a raise, the verdict and the mode). A mode registered with `kind="panel"` may also return `"panel": {name: {"prob": p, "reaction": text}}`, which the page shows under the verdict. Modules named in `RD_SIM_PLUGINS` are imported at start, so a method can live outside this repository.
 
 The built-in modes are `outcome_judge` (LLM-as-a-Judge + Checks, default), `whole_paper` (LLM-as-a-Judge), `calibrated_panel` (Multi-Agent Debate), `agentreview` (AgentReview) and `liang` (Single-LLM Reviewer, the method of Liang et al., 2024). The registry keys stay as they are so the evaluation code keeps working. Their prompts are those of `experiments/icml_eval.py`, so the app and the evaluation run the same code.
 
