@@ -230,7 +230,7 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 
 <div class="col">
   <h2 id="results">Results</h2>
-  <p>Fused retrieval finds the best precedents on concerns from conferences later than the library, and on 763 ICML 2026 review–reply pairs labeled with the reviewer’s own rebuttal acknowledgement, Rebuttal Dojo with LLM-as-a-Judge + Checks reaches the highest macro-F1 on both models. All numbers are percentages.</p>
+  <p>Fused retrieval finds the best precedents on concerns from conferences later than the library, and on 763 ICML 2026 review–reply pairs labeled with the reviewer’s own rebuttal acknowledgement, Rebuttal Dojo with LLM-as-a-Judge + Checks reaches a macro-F1 higher than or comparable to every compared method on all three models. It reaches the highest macro-F1 on DeepSeek V4.1 Flash, 35.9 against 34.1, and on GPT-6 Luna, 32.4 against 31.4, and a slightly lower macro-F1 than AgentReview on Qwen4-35B-A3B served locally, 36.7 against 37.7. All numbers are percentages.</p>
   <div class="tscroll"><table>
     <caption>Table 1. Precedent retrieval on 150 concerns per venue.</caption>
     <thead><tr class="grp"><th></th><th colspan="2">ICLR 2026</th><th colspan="2">NeurIPS 2026</th></tr><tr><th>Retriever</th><th>nDCG@5</th><th>Success@5</th><th>nDCG@5</th><th>Success@5</th></tr></thead>
@@ -243,17 +243,17 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
     </tbody>
   </table></div>
   <div class="tscroll"><table style="margin-top:28px">
-    <caption>Table 2. Rebuttal outcome prediction on 763 ICML 2026 review–reply pairs. Always Fully Resolved is a reference row.</caption>
-    <thead><tr class="grp"><th></th><th colspan="3">DeepSeek V4.1 Flash</th><th colspan="3">GPT-6 Luna</th></tr><tr><th>Method</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th></tr></thead>
+    <caption>Table 2. Rebuttal outcome prediction on 763 ICML 2026 review–reply pairs. Always Fully Resolved is a reference row, and Qwen4-35B-A3B is served locally.</caption>
+    <thead><tr class="grp"><th></th><th colspan="3">DeepSeek V4.1 Flash</th><th colspan="3">GPT-6 Luna</th><th colspan="3">Qwen4-35B-A3B, local</th></tr><tr><th>Method</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th></tr></thead>
     <tbody>
-      <tr class="group"><td colspan="7">Reference</td></tr>
-      <tr><td style="white-space:nowrap">Always Fully Resolved</td><td>26.3</td><td>0.0</td><td>50.0</td><td>26.3</td><td>0.0</td><td>50.0</td></tr>
-      <tr class="group"><td colspan="7">Reviewer simulation</td></tr>
-      <tr><td style="white-space:nowrap">Single-LLM Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td></tr>
-      <tr><td style="white-space:nowrap">AgentReview</td><td>34.1</td><td>14.7</td><td>55.1</td><td>25.0</td><td>9.5</td><td>48.6</td></tr>
-      <tr class="group"><td colspan="7">Direct judgment</td></tr>
-      <tr><td style="white-space:nowrap">LLM-as-a-Judge</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td><td>31.4</td><td>13.9</td><td>46.4</td></tr>
-      <tr><td style="white-space:nowrap">Rebuttal Dojo, LLM-as-a-Judge + Checks</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td></tr>
+      <tr class="group"><td colspan="10">Reference</td></tr>
+      <tr><td style="white-space:nowrap">Always Fully Resolved</td><td>26.3</td><td>0.0</td><td>50.0</td><td>26.3</td><td>0.0</td><td>50.0</td><td>26.3</td><td>0.0</td><td>50.0</td></tr>
+      <tr class="group"><td colspan="10">Reviewer simulation</td></tr>
+      <tr><td style="white-space:nowrap">Single-LLM Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td><td>20.0</td><td>7.1</td><td>46.3</td></tr>
+      <tr><td style="white-space:nowrap">AgentReview</td><td>34.1</td><td>14.7</td><td>55.1</td><td>25.0</td><td>9.5</td><td>48.6</td><td><b>37.7</b></td><td><b>23.3</b></td><td><b>60.9</b></td></tr>
+      <tr class="group"><td colspan="10">Direct judgment</td></tr>
+      <tr><td style="white-space:nowrap">LLM-as-a-Judge</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td><td>31.4</td><td>13.9</td><td>46.4</td><td>37.6</td><td>22.4</td><td>48.8</td></tr>
+      <tr><td style="white-space:nowrap">Rebuttal Dojo, LLM-as-a-Judge + Checks</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td><td>36.7</td><td>16.6</td><td>56.0</td></tr>
     </tbody>
   </table></div>
 </div>
