@@ -219,7 +219,7 @@ for _n, _label, _tag, _doc, _order, _kind in [
     ("whole_paper", "Cold-Read Critic", "", "Reads only the paper, the review and your reply, without Dojo's grounding check.", 20, "single"),
     ("calibrated_panel", "Mock Committee", "Rehearsal", "Watch a committee argue: one member role-plays your reviewer, one argues your side, and an area chair decides. It judges strictly.", 30, "panel"),
     ("agentreview", "AgentReview", "", "A simulated reviewer takes on the original reviewer's persona, as in AgentReview, and updates the review and score after your reply.", 40, "single"),
-    ("liang", "Solo Re-Review", "", "One simulated reviewer re-reads the paper with your reply and writes an updated review.", 50, "single")]:
+    ("liang", "Single-Pass Reviewer", "", "One simulated reviewer re-reads the paper with your reply and writes an updated review.", 50, "single")]:
     if _n in META: META[_n].update(label=_label, tag=_tag, doc=_doc, order=_order, kind=_kind)
 
 # more simulation methods: RD_SIM_PLUGINS names modules (comma separated, on the Python path) that call @register when imported
