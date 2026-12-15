@@ -101,7 +101,7 @@ def _openai_like(base, key, model, messages, max_tokens, temperature, extra=None
     try: d = _post(base + "/chat/completions", hd, body)
     except urllib.error.HTTPError as e:
         txt = e.read().decode(errors="replace")
-        if e.code == 400 and ("max_completion_tokens" in txt or "temperature" in txt):
+        if e.code == 400 and ("max_completion_tokens" in txt or "temperature" in txt) and "127.0.0.1" not in base:   # never for a local server: temperature must stay 0
             # some hosted models take max_completion_tokens and only the default temperature: retry once in that dialect
             body.pop("max_tokens", None); body.pop("temperature", None); body["max_completion_tokens"] = max_tokens
             try: d = _post(base + "/chat/completions", hd, body)
