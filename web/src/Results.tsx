@@ -216,7 +216,7 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
                   <div className="lbl mt-3 mb-1">{tt('inYourPaper')}</div>
                   {[pass[0], ...(ev === c.concern ? pass.slice(1) : [])].map((p: any, i: number) => <div key={i} className="prec-full scroll !mt-2">
                     <div className="prec-fk">{[p.page != null ? tt('pageN', { n: p.page }) : '', p.section, ...(p.anchors || [])].filter(Boolean).join(' · ')}</div>
-                    <div className="prec-ft">{p.text}</div></div>)}
+                    <div className="prec-ft">{plainMd(p.text)}</div></div>)}
                   {pass.length > 1 && <button className="prec-more mt-2" aria-expanded={ev === c.concern} onClick={() => setEv(ev === c.concern ? null : c.concern)}>{ev === c.concern ? tt('showFewer') : tt('morePassages', { n: pass.length - 1 })}{chev(ev === c.concern)}</button>}
                 </>}
               </div></Disc>
@@ -237,6 +237,9 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
 }
 
 // reviewer simulation: the simulated review is long, so it stays folded under the one-line conclusion
+// Paper passages come from MinerU Markdown: drop the bold and heading marks so they read as plain text.
+const plainMd = (x: any) => String(x ?? '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/^#{1,6}\s+/gm, '')
+
 function FullReview({ text, tt }: { text: string; tt: (k: string, v?: any) => string }) {
   const [open, setOpen] = useState(false)
   return <div className="mt-2">
