@@ -4,6 +4,7 @@ Backends (name -> how it is reached):
   qwen4max   DashScope OpenAI-compatible endpoint (qwen-4-max-endpoint, qwen-4-max-key)
   gpt        gpt-6.2-sol, through a local wrapper in GPT_CALL_ROOT if there is one, else the OpenAI API (OPENAI_API_KEY)
   deepseek   DeepSeek through OpenRouter (OPENROUTER_OTHER_API_KEY)
+  qwen       Qwen4-35B-A3B served locally by vLLM (QWEN_BASE_URL, default http://127.0.0.1:8001/v1; served name QWEN_MODEL), thinking off
   local:<m>  an OpenAI-compatible vLLM server, base url in env LOCAL_BASE_URL (default http://127.0.0.1:8000/v1), model name <m>
   conn:<id>  any OpenAI-compatible endpoint (OpenAI, OpenRouter, vLLM, SGLang, Ollama, LM Studio, ...) registered at run time with
              register_conn(base_url, api_key, model); the key lives in memory only and is never written to disk
@@ -78,6 +79,7 @@ def model_id(backend):
     if backend == "qwen4max": return "qwen4-max"
     if backend == "deepseek": return os.environ.get("DEEPSEEK_MODEL", "deepseek/deepseek-v4.1-flash")
     if backend == "luna": return os.environ.get("LUNA_MODEL", "openai/gpt-6-luna")
+    if backend == "qwen": return os.environ.get("QWEN_WEIGHTS", "Qwen/Qwen4-35B-A3B-FP8") + "@local-vllm"
     if backend.startswith("conn:"):
         c = _CONNS.get(backend); return (c["model"] + "@" + c["base"]) if c else backend
     if backend.startswith("local:"): return backend[6:] + "@" + os.environ.get("LOCAL_BASE_URL", "http://127.0.0.1:8000/v1")
@@ -127,6 +129,10 @@ def _backend_call(backend, messages, max_tokens, temperature, think, sample=0):
     if backend == "deepseek":
         return _openai_like("https://openrouter.ai/api/v1", secret("OPENROUTER_OTHER_API_KEY"), os.environ.get("DEEPSEEK_MODEL", "deepseek/deepseek-v4.1-flash"),
                             messages, max_tokens, temperature, extra={"provider": {"sort": "price"}, "reasoning": {"enabled": bool(think)}})  # cheapest provider
+    if backend == "qwen":   # local model, no key leaves this machine; non-thinking mode so it answers like the other backends
+        return _openai_like(os.environ.get("QWEN_BASE_URL", "http://127.0.0.1:8001/v1"), os.environ.get("QWEN_API_KEY", "EMPTY"),
+                            os.environ.get("QWEN_MODEL", "qwen4-35b-a3b"), messages, max_tokens, temperature,
+                            extra={"chat_template_kwargs": {"enable_thinking": False}})
     if backend.startswith("local:"):
         base = os.environ.get("LOCAL_BASE_URL", "http://127.0.0.1:8000/v1")
         return _openai_like(base, os.environ.get("LOCAL_API_KEY", "EMPTY"), backend[6:], messages, max_tokens, temperature,
