@@ -166,7 +166,7 @@ footer p{margin-bottom:8px}
     <li><a href="#review">A marked-up review</a></li>
     <li><a href="#why">Why precedent</a></li>
     <li><a href="#how">How a draft is checked</a></li>
-    <li><a href="#rounds">Revising in rounds</a></li>
+    <li><a href="#rounds">Draft rounds</a></li>
     <li><a href="#local">Running it yourself</a></li>
   </ol>
 </nav>
@@ -182,7 +182,7 @@ footer p{margin-bottom:8px}
       <p class="text" id="dtext">We thank the reviewer. <span class="answer">We have added the requested baselines: ReAct with self-consistency reaches 61.2 and the fine-tuned variant 63.5, versus 65.1 for our method under the same backbone.</span><sup class="done">1</sup> We will also fix the notation in Section 3 by renaming the memory state symbol, and we will state in the Table 2 caption that all numbers are averages over three runs.</p>
     </div>
     <div class="verdictbox">
-      <div class="label blk"><b>Simulated verdict</b></div>
+      <div class="label blk"><b>Readiness</b></div>
       <p class="lead2">The rigor reviewer holds, while the responsiveness and contribution reviewers soften.</p>
       <div class="turn rv"><span class="who">Meta-reviewer</span><span class="say">“The rebuttal adds the requested baselines and commits to notation and table fixes, but still lacks a statistical test or variance analysis to show the 0.8-point gain exceeds seed noise.”</span></div>
     </div>
@@ -204,23 +204,23 @@ footer p{margin-bottom:8px}
 <div class="col">
   <p><b>Concern Extraction.</b> The review is decomposed into atomic concerns, each tied to the exact words that state it.</p>
   <p><b>Precedent Retrieval.</b> Sparse and dense search over the corpus return five precedents per concern, each with the authors’ reply, the reviewer’s reaction and a link to the discussion. This step reads only the review.</p>
-  <p><b>Paper Check.</b> For every concern, a verifier quotes the passage of the draft that answers it and marks the concern answered, partly answered or not answered. It also shows the passages of your paper that speak to the concern, and looks up every table, figure and section the draft cites. A location your paper does not have is flagged.</p>
-  <p><b>Verdict.</b> The last step predicts whether the reviewer will be satisfied and how likely a score raise is, and you choose how. The default, the Outcome Judge, is one judge that reads the paper, the review, the reply and the per-concern checks. The menu also offers a Whole-Paper Judge without the checks, a Review Panel to rehearse against, in which a reviewer role-plays yours, an advocate argues your side and an area chair decides, and two published methods, AgentReview (Jin et al., 2024) and the single reviewer of Liang et al. (2024). The modes are listed in the order of our evaluation, best first, and another method can be registered in <code>dojo/simulate.py</code>.</p>
+  <p><b>Grounding Check.</b> For every concern, a verifier quotes the passage of the draft that answers it and marks the concern answered, partly answered or not answered. It also shows the passages of your paper that speak to the concern, and looks up every table, figure and section the draft cites. A location your paper does not have is flagged.</p>
+  <p><b>Readiness.</b> The last step judges whether the reply is ready: it predicts whether the reviewer will be satisfied and how likely a score raise is, and you choose the critic. The default, the Grounded Critic, reads the paper, the review, the reply and the grounding check. The menu also offers a Cold-Read Critic that reads only the paper, the review and the reply, a Mock Committee to rehearse against, in which one member role-plays your reviewer, one argues your side and an area chair decides, and two published methods, AgentReview (Jin et al., 2024) and the single reviewer of Liang et al. (2024). The critics are listed in the order of our evaluation, best first, and another method can be registered in <code>dojo/simulate.py</code>.</p>
 </div>
 <div class="col">
-  <h2 id="rounds">Revising in rounds</h2>
-  <p>As in an ARR discussion, you revise the reply and run again. Each revision is a new round. The same concerns are checked again, a grid shows how each one moved from round to round, and the verdict reads your earlier replies and its earlier verdicts before it judges the new one.</p>
+  <h2 id="rounds">Draft rounds</h2>
+  <p>As in an ARR discussion, you revise the reply and run again. Each revision is a new round. The same concerns are checked again, a grid shows how each one moved from round to round, and the readiness critic reads your earlier replies and its earlier judgments before it judges the new one.</p>
 </div>
 <figure class="wide">
   <div class="cards">
-    <img src="assets/card-rounds.jpg" width="1144" height="884" alt="The Rounds card after four rounds on an ICLR 2023 review: a tile per round with the verdict mode, the number of concerns answered and the chance of a raise, and a grid of concerns by round">
-    <img src="assets/card-check.jpg" width="1144" height="1446" alt="The paper check of Round 2: each concern with its status, the change since Round 1, the location in the paper the reply cites, the quoted reply and the matching passage of the paper">
+    <img src="assets/card-rounds.jpg" width="1144" height="988" alt="The Draft Rounds card after four rounds on an ICLR 2023 review: a tile per round with the readiness critic, the number of concerns answered and the chance of a raise, and a grid of concerns by round">
+    <img src="assets/card-check.jpg" width="1144" height="944" alt="The paper check of Round 2: each concern with its status, the change since Round 1, the location in the paper the reply cites, the quoted reply and the matching passage of the paper">
   </div>
-  <figcaption>Figure 1. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different verdict modes. Left, the rounds. Right, the paper check of the authors' reply.</figcaption>
+  <figcaption>Figure 1. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different readiness critics. Left, the draft rounds. Right, the grounding check of the authors' reply, with major concerns first.</figcaption>
 </figure>
 <figure class="col">
-  <img src="assets/card-sim.jpg" width="1144" height="960" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The verdict of a round run as a Review Panel: the area chair's decision, then the role-played reviewer and the author advocate">
-  <figcaption>Figure 2. The verdict card of the same example in the Review Panel mode.</figcaption>
+  <img src="assets/card-sim.jpg" width="1144" height="914" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The readiness card of a round judged by the Mock Committee: the area chair's decision, then the member who role-plays the reviewer and the one who argues the authors' side">
+  <figcaption>Figure 2. The readiness card of the same example judged by the Mock Committee.</figcaption>
 </figure>
 
 <div class="col">

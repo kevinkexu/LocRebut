@@ -12,7 +12,7 @@
 
 <p align="center">
   Add a review, your draft reply and your paper. See how authors of accepted papers answered the same concerns,
-  check every answer against your own paper, and revise in rounds with a verdict that reads
+  check every answer against your own paper, and revise in draft rounds with a readiness critic that reads
   the earlier rounds. It never writes the reply for you.
 </p>
 
@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Rounds card, the verdict of the Outcome Judge and the paper check"></a>
+  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Draft Rounds card, the readiness judgment of the Grounded Critic and the grounding check"></a>
 </p>
 
 ## How it works
@@ -34,10 +34,10 @@ A run takes three inputs, all required: the review, your draft reply and the pap
 
 1. **Concern Extraction.** The review is decomposed into atomic concerns, each tied to the exact words that state it.
 2. **Precedent Retrieval.** For each concern, sparse and dense search over 365,776 records from 24,287 accepted papers returns how other authors replied and whether the reviewer then raised the score. This step does not use your paper.
-3. **Paper Check.** For each concern, a verifier quotes the passage of the draft that answers it, marks it answered, partly answered or not answered, and shows the passages of your paper that speak to it. Every table, figure and section the draft cites is looked up in the paper, and a location the paper does not have is flagged.
-4. **Verdict.** The last step predicts whether the reviewer will be satisfied with the reply and how likely a score raise is. You choose how. The default, the Outcome Judge, is one judge that reads the paper, the review, the reply and Dojo's per-concern checks. The other modes are a Whole-Paper Judge that skips Dojo's checks, a Review Panel to rehearse against (a reviewer that role-plays yours, an advocate for your side and an area chair), and two published methods, AgentReview (Jin et al., 2024) and the single reviewer of Liang et al. (2024). The menu lists the modes in the order of our evaluation, best first. The modes are registered in `dojo/simulate.py`, so another method can be added.
+3. **Grounding Check.** For each concern, a verifier quotes the passage of the draft that answers it, marks it answered, partly answered or not answered, and shows the passages of your paper that speak to it. Every table, figure and section the draft cites is looked up in the paper, and a location the paper does not have is flagged.
+4. **Readiness.** The last step judges whether the reply is ready: it predicts whether the reviewer will be satisfied and how likely a score raise is. You choose the critic. The default, the Grounded Critic, reads the paper, the review, the reply and Dojo's grounding check. The other critics are a Cold-Read Critic that reads only the paper, the review and the reply, a Mock Committee to rehearse against (a member that role-plays your reviewer, one that argues your side and an area chair), and two published methods, AgentReview (Jin et al., 2024) and the single reviewer of Liang et al. (2024). The menu lists the critics in the order of our evaluation, best first. They are registered in `dojo/simulate.py`, so another method can be added.
 
-**Rounds.** As in an ARR discussion, you revise the reply and run again. Each revision is a new round: the same concerns are checked again, a grid shows how each concern moved across rounds, and the verdict reads the earlier replies and verdicts before it judges the new one. Each round records the mode that produced it.
+**Draft Rounds.** As in an ARR discussion, you revise the reply and run again. Each revision is a new round: the same concerns are checked again, a grid shows how each concern moved across rounds, and the readiness critic reads the earlier replies and judgments before it judges the new one. Each round records the critic that produced it.
 
 **Parsing the paper.** The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with [MinerU](https://github.com/opendatalab/MinerU), so tables, figures and sections are read in full. A PDF you upload to the online demo is read as plain text with pypdf, and the page says so. Run it yourself with MinerU installed and set `RD_MINERU` to its `mineru-kit` command for the full parse.
 
@@ -74,7 +74,7 @@ Open http://localhost:8501. The built front end is committed in `web/dist/`, so 
 - **Without a GPU,** set `RD_DEVICE=cpu` for the retrieval service. It then skips the reranker.
 - **Any model.** Every model is reached through the OpenAI chat-completions format. In the model picker, enter a base URL and key for OpenAI, OpenRouter, vLLM, SGLang, Ollama or LM Studio. With a local model, your review never leaves your machine.
 - **Full PDF parsing.** Install MinerU and set `RD_MINERU` to the path of `mineru-kit`. Without it, uploaded PDFs are read as plain text.
-- **Your own method.** Each stage is a replaceable module, and so is the verdict mode. See [MODULES.md](MODULES.md).
+- **Your own method.** Each stage is a replaceable module, and so is the readiness critic. See [MODULES.md](MODULES.md).
 
 ## Results
 
