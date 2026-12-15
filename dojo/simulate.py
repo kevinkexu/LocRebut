@@ -202,7 +202,7 @@ def _whole_paper(backend, review, reply, concerns, flat, checks, evidence_texts,
 
 @register("liang", "Liang et al. (2024) single-LLM reviewer, adapted to read the reply: paper, review and reply only.")
 def _liang(backend, review, reply, concerns, flat, checks, evidence_texts, history, cfg, this_round=1, manuscript=None, title="", **kw):
-    return _run("sim_liang", set(), backend, review, reply, concerns, flat, checks, evidence_texts, history, manuscript, title, advisory=False, who="Reviewer (Liang et al.)")
+    return _run("sim_liang", set(), backend, review, reply, concerns, flat, checks, evidence_texts, history, manuscript, title, advisory=False, who="Single-Pass Reviewer")
 
 @register("agentreview", "AgentReview (EMNLP 2024) Phase III reviewer update, given the real reply: paper, review and reply only.")
 def _agentreview(backend, review, reply, concerns, flat, checks, evidence_texts, history, cfg, this_round=1, manuscript=None, title="", **kw):

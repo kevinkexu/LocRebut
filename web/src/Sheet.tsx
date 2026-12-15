@@ -13,8 +13,11 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   useEffect(() => {
     if (!open) return
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { onClose(); (document.activeElement as HTMLElement | null)?.blur() } }
-    window.addEventListener('keydown', h); const o = document.body.style.overflow; document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', h); document.body.style.overflow = o }
+    window.addEventListener('keydown', h); const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; document.body.classList.add('sheet-open')
+    // keep the sheet above the on-screen keyboard: the visual viewport shrinks when it opens
+    const vv = window.visualViewport, kb = () => { if (vv) document.documentElement.style.setProperty('--kb', Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px') }
+    kb(); vv?.addEventListener('resize', kb); vv?.addEventListener('scroll', kb)
+    return () => { window.removeEventListener('keydown', h); document.body.style.overflow = o; document.body.classList.remove('sheet-open'); vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb); document.documentElement.style.setProperty('--kb', '0px') }
   }, [open])
   if (!open) return null
   return createPortal(

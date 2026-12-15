@@ -1,7 +1,7 @@
 import type React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Lens } from './Lens'
-import { Ctx, loadSettings, tr, type Settings } from './i18n'
+import { Ctx, loadSettings, locMsg, setNow, tr, type Settings } from './i18n'
 import { ModelPicker, type Sel } from './ModelPicker'
 import { ModePicker, modeLabel } from './ModePicker'
 import { Rounds, TurnView, newTurn, type Turn } from './Results'
@@ -33,6 +33,7 @@ const chev = (o: boolean, s = 12) => <Icon n="chevron-down" s={s} style={{ trans
 export default function App() {
   const [S, setS] = useState<Settings>(loadSettings)
   const set = useCallback((p: Partial<Settings>) => setS(s => { const n = { ...s, ...p }; LS.set('rd.settings', n); return n }), [])
+  setNow(S.lang)
   const t = useCallback((k: string, p?: Record<string, string | number>) => tr(S.lang, k, p), [S.lang])
   const ctx = useMemo(() => ({ t, s: S, set }), [t, S, set])
 
@@ -94,12 +95,12 @@ export default function App() {
       const j = await (await fetch('/api/manuscript', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: f })).json()
       if (j.error) throw new Error(j.error)
       setMs({ ...j, name: f.name.replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, 80) })
-    } catch (e: any) { setMsErr(t('msFail', { e: e.message || String(e) })) }
+    } catch (e: any) { setMsErr(t('msFail', { e: locMsg(S.lang, e.message || String(e)) })) }
     setMsBusy(false)
   }
   const useSample = async (id: string) => {
     setMsBusy(true); setMsErr('')
-    try { const j = await (await fetch('/api/sample_ms/' + encodeURIComponent(id))).json(); if (j.error) throw new Error(j.error); setMs(j) } catch (e: any) { setMsErr(t('msFail', { e: e.message || String(e) })) }
+    try { const j = await (await fetch('/api/sample_ms/' + encodeURIComponent(id))).json(); if (j.error) throw new Error(j.error); setMs(j) } catch (e: any) { setMsErr(t('msFail', { e: locMsg(S.lang, e.message || String(e)) })) }
     setMsBusy(false)
   }
 
@@ -204,7 +205,7 @@ export default function App() {
         }
       }
       if (!fin) throw new Error('The run ended early.')
-    } catch (e: any) { up({ err: e.name === 'AbortError' ? t('stopped') : t('failed', { e: e.message || String(e) }) }) }
+    } catch (e: any) { up({ err: e.name === 'AbortError' ? t('stopped') : t('failed', { e: locMsg(S.lang, e.message || String(e)) }) }) }
     setBusy(false); abort.current = null
   }, [busy, sel, spec, keyed, ownKey, followUp, chat, chats, turns, input, draft, exSel, t, mode, modes])
 
@@ -354,7 +355,7 @@ export default function App() {
             </div>
             <div className="px-2.5 pt-1"><button className="chip w-full !justify-center !py-2.5 !text-[0.875rem] !font-semibold" onClick={newChat}><Icon n="plus" s={16} />{t('newChat')}</button></div>
             {chats.length > 4 && <div className="relative mx-2.5 mt-2.5"><Icon n="search" s={15} className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-ink3" /><input className="txt !rounded-full !py-1.5 !pl-9 !text-[0.8125rem]" placeholder={t('searchChats')} value={query} onChange={e => setQuery(e.target.value)} /></div>}
-            <nav className="scroll mt-1 min-h-0 flex-1 overflow-y-auto px-2.5 pb-2" aria-label="Chat history">
+            <nav className="scroll mt-1 min-h-0 flex-1 overflow-y-auto px-2.5 pb-2" aria-label={t('chatHistory')}>
               {groups.map(([g, list]) => <div key={g}>
                 <div className="lbl px-3 pt-4 pb-1.5">{t(g)}</div>
                 {list.map(c => (

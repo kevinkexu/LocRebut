@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useI } from './i18n'
+import { useI, NOW, tr, locVerdict, ptrLoc } from './i18n'
 import { Icon, Sk, nice, shorten, venueY } from './ui'
 
 export type Turn = {
@@ -15,9 +15,11 @@ export const newTurn = (p: Partial<Turn>): Turn => ({ id: '', review: '', draft:
 const STOP = new Set('the a an that this these those claim claims of to in on for and or is are was be it its unclear how whether why what paper authors author work method approach not no does do should would could only more less very some also'.split(' '))
 export const concernNames = (concerns: any[]) => {
   const seen: Record<string, number> = {}, tot: Record<string, number> = {}
+  const lab = (cc: any) => { const k = 'ct_' + cc.type, v = tr(NOW, k); return cc.type && v !== k ? v : cc.label }
+  concerns = concerns.map((cc: any) => ({ ...cc, label: lab(cc) }))
   concerns.forEach((cc: any) => { tot[cc.label] = (tot[cc.label] || 0) + 1 })
   const words = (s: string) => { const w = (s || '').replace(/[^\w\s'-]/g, ' ').split(/\s+/).filter(x => x && !STOP.has(x.toLowerCase())).slice(0, 3).join(' '); return w ? w.charAt(0).toUpperCase() + w.slice(1) : '' }
-  return concerns.map((cc: any) => /^other$/i.test(cc.label || '') && words(cc.query || cc.text) ? words(cc.query || cc.text) : tot[cc.label] > 1 ? cc.label + ' ' + String.fromCharCode(65 + (seen[cc.label] = (seen[cc.label] ?? -1) + 1)) : cc.label)
+  return concerns.map((cc: any) => NOW === 'en' && /^other$/i.test(cc.label || '') && words(cc.query || cc.text) ? words(cc.query || cc.text) : tot[cc.label] > 1 ? cc.label + ' ' + String.fromCharCode(65 + (seen[cc.label] = (seen[cc.label] ?? -1) + 1)) : cc.label)
 }
 const SYM: Record<string, string> = { resolved: '✓', partial: '◐', unresolved: '✕' }
 const ptrName = (p: any) => ({ section: 'Section', table: 'Table', figure: 'Figure', equation: 'Eq.', theorem: 'Theorem', algorithm: 'Algorithm' } as any)[p.kind] + ' ' + p.label
@@ -49,7 +51,7 @@ export function Rounds({ turns, shown, onPick }: { turns: Turn[]; shown: string;
             <span className="rt-h">{tt('roundN', { n: i + 1 })}{i === turns.length - 1 && turns.length > 1 && <span className="pill">{tt('latest')}</span>}</span>
             {mixed && x.modeLabel && <span className="rt-m">{x.modeLabel}</span>}
             <span className="rt-a">{r == null ? (x.err ? tt('roundFailed') : <span className="spin text-ink3" />) : tt('answeredOf', { r, n: x.checks!.length })}</span>
-            <span className="rt-p num" title={tt('raiseTip')}>{p != null ? tt('raisePct', { p: Math.round(p * 100) }) : ' '}{d != null && Math.round(d * 100) !== 0 && <span className={`pill ${d > 0 ? 'r' : 'k'}`}>{(d > 0 ? '+' : '') + Math.round(d * 100) + ' pp'}</span>}</span>
+            <span className="rt-p num" title={tt('raiseTip')}>{p != null ? tt('raisePct', { p: Math.round(p * 100) }) : ' '}{d != null && Math.round(d * 100) !== 0 && <span className={`pill ${d > 0 ? 'r' : 'k'}`}>{tt('ppDelta', { d: (d > 0 ? '+' : '') + Math.round(d * 100) })}</span>}</span>
           </button>
         })}
       </div>
@@ -154,12 +156,12 @@ const BADGE: Record<string, string> = { resolved: 'badgeAnswered', partial: 'bad
 // the paper pill of a concern row: a cited location the paper lacks, a location that cannot be checked in a text-only parse, or where the paper speaks to it
 function paperPill(c: any, pass: any[], tt: (k: string, p?: any) => string): [string, string] | null {
   const miss = (c.pointers || []).find((p: any) => p.exists === false)
-  if (miss) return ['x', tt('ptrMissing', { x: ptrName(miss) })]
+  if (miss) return ['x', tt('ptrMissing', { x: ptrLoc(miss) })]
   const unk = (c.pointers || []).find((p: any) => p.exists == null)
-  if (unk) return ['', tt('ptrUnknown', { x: ptrName(unk) })]
+  if (unk) return ['', tt('ptrUnknown', { x: ptrLoc(unk) })]
   const ok = (c.pointers || []).find((p: any) => p.exists)
   const top = pass[0]
-  if (ok) return ['r', tt('ptrFound', { x: ptrName(ok) })]
+  if (ok) return ['r', tt('ptrFound', { x: ptrLoc(ok) })]
   if (top && top.page != null) return ['', tt('paperAt', { n: top.page })]
   return null
 }
@@ -190,7 +192,7 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
         <div className="diag-bar">{checks.map((c: any) => <i key={c.concern} className={c.status} />)}</div>
       </div>
       {pointers.length > 0 && <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink2"><span>{tt('replyCites')}</span>
-        {pointers.map((p: any, i: number) => <span key={i} className={`pill ${p.exists === false ? 'x' : p.exists ? 'r' : ''}`} title={p.exists === false ? tt('ptrMissingTip') : p.exists == null ? tt('ptrUnknownTip') : tt('ptrFoundTip')}>{p.exists === false ? '✕ ' : p.exists ? '✓ ' : '? '}{ptrName(p)}</span>)}
+        {pointers.map((p: any, i: number) => <span key={i} className={`pill ${p.exists === false ? 'x' : p.exists ? 'r' : ''}`} title={p.exists === false ? tt('ptrMissingTip') : p.exists == null ? tt('ptrUnknownTip') : tt('ptrFoundTip')}>{p.exists === false ? '✕ ' : p.exists ? '✓ ' : '? '}{ptrLoc(p)}</span>)}
       </div>}
       {parser && parser !== 'mineru' && <p className="mt-2 mb-0 text-[0.8125rem] text-ink3">{tt('textOnlyNote')}</p>}
       {(() => {
@@ -291,9 +293,9 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
         {chev(panelOpen, 14)}
       </button>
       <Disc open={panelOpen}><div className="px-[1.4rem] pb-4">
-        {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{singleT ? null : tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution) === 'res_' + t.ac.resolution ? t.ac.resolution : tt('res_' + t.ac.resolution)}</span>}</div><Verdict text={t.ac.verdict} /></div>}
+        {t.ac?.verdict && <div className="mb-3"><div className="meta-h flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">{singleT ? null : tt('metaReview')}{t.ac.resolution && <span className="pill">{tt('res_' + t.ac.resolution) === 'res_' + t.ac.resolution ? t.ac.resolution : tt('res_' + t.ac.resolution)}</span>}</div><Verdict text={locVerdict(NOW, t.ac.verdict)} /></div>}
         {singleT ? (!t.ac && !t.err ? <Sk n={2} /> : null) : t.panel && Object.keys(t.panel).length && !crewOpen ? <div className="border-t border-line pt-2.5"><button className="linkbtn text-[0.8125rem]" onClick={() => setCrewOpen(true)}>{tt('showCrew', { n: Object.keys(t.panel).length })}{chev(false)}</button></div> : t.panel ? <div className="crew">{Object.entries(t.panel).map(([k, v]: any) => {
-          const full = v.reaction || '', short = shorten(full, 320), can = short !== full.trim(), op = !!openQ[k]
+          const full = locVerdict(NOW, v.reaction || ''), short = shorten(full, 320), can = short !== full.trim(), op = !!openQ[k]
           return <div key={k} className="border-t border-line py-3">
             <div className="flex items-center gap-2"><span className="text-[0.8125rem] font-semibold">{tt(k) === k ? k : tt(k)}</span>{v.prob != null && <span className={`pill ${v.prob < 0.5 ? 'k' : 'r'}`}>{v.prob < 0.5 ? tt('holds') : tt('softens')}</span>}</div>
             <p className="mt-1.5 mb-0 text-[0.875rem] leading-relaxed">{op ? full : short}{can && <button className="linkbtn ml-2 text-[0.75rem]" onClick={() => setOpenQ({ ...openQ, [k]: !op })}>{op ? tt('less') : tt('more')}</button>}</p>

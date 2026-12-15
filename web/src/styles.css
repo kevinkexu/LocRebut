@@ -373,3 +373,20 @@ button.sev-head { cursor: pointer; width: 100%; justify-content: space-between; 
 .sheet kbd { display: none; }
 .sheet-body { padding-bottom: 1.25rem; }
 .sheet-body .row-m, .sheet-body button.row-m { touch-action: manipulation; }
+/* v6: the sheet rides above the keyboard; nothing scrolls sideways; inputs at 16px so iOS does not zoom */
+.sheet { bottom: var(--kb, 0px); max-height: calc(100dvh - var(--kb, 0px) - 2.5rem); transition: bottom .18s ease; }
+html, body { overflow-x: clip; }
+.sheet-open .ctl-bar, .sheet-open .dock, .sheet-open .mbar { visibility: hidden; }
+@media (max-width: 767px) {
+  input, textarea, select, .txt { font-size: 16px !important; }
+  .modal-back { padding: 0; }
+}
+/* the selected example's ring is not clipped; the control bar sits at the bottom of the screen even when the page is short */
+.ex-strip { padding-top: 4px; padding-bottom: 6px; margin-bottom: .6rem; }
+@media (max-width: 767px) {
+  .start-scroll > div { flex: 1 0 auto; width: 100%; }
+  .start-scroll .ctl-bar { margin-top: auto; }
+}
+.sheet .sheet-x { top: 0; right: .75rem; }
+@media (max-width: 767px) { .start-scroll .start-cards { flex: 1 0 auto; } }
+.sheet .sheet-body h2 { margin-top: .6rem; }

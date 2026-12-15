@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useI } from './i18n'
 import { Icon } from './ui'
+import { Sheet, useNarrow } from './Sheet'
 
 // The visitor's own OpenRouter key on a public deployment. It stays in this browser: for the tab, or longer if asked.
 const NAME = 'rd.orkey'
@@ -11,15 +12,13 @@ export const saveKey = (key: string, remember: boolean) => {
 
 export function KeyModal({ value, onSave, onClose }: { value: string; onSave: (k: string) => void; onClose: () => void }) {
   const { t } = useI()
+  const narrow = useNarrow()
   const [key, setKey] = useState(value)
   const [remember, setRemember] = useState(() => { try { return !!localStorage.getItem(NAME) } catch { return false } })
   const [show, setShow] = useState(false)
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h) }, [onClose])
   const save = () => { const k = key.trim(); saveKey(k, remember); onSave(k); onClose() }
-  return (
-    <div className="modal-back" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal glass-strong relative w-[min(27rem,100%)] p-6" role="dialog" aria-modal="true" aria-label={t('keyTitle')}>
-        <button className="hv absolute top-3 right-3 grid size-9 place-items-center text-ink2" aria-label={t('done2')} onClick={onClose}><Icon n="close" s={18} /></button>
+  const body = <><button className="hv absolute top-3 right-3 grid size-9 sheet-x place-items-center text-ink2" aria-label={t('done2')} onClick={onClose}><Icon n="close" s={18} /></button>
         <h2 className="m-0 mb-2 pr-8 text-[1.1875rem] font-bold tracking-tight">{t('keyTitle')}</h2>
         <p className="mt-0 mb-4 text-[0.875rem] leading-relaxed text-ink2">{t('keyText')}</p>
         <div className="relative">
@@ -29,7 +28,12 @@ export function KeyModal({ value, onSave, onClose }: { value: string; onSave: (k
         <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 text-[0.8125rem] text-ink2"><span>{t('remember')}</span>
           <button type="button" role="switch" aria-checked={remember} className="switch" onClick={() => setRemember(!remember)} /></label>
         <button className="pri mt-5 h-11 w-full text-[0.9375rem] font-medium" onClick={save}>{t('keySave')}</button>
-        <a className="mt-3 flex items-center justify-center gap-1.5 text-[0.8125rem] text-ink2" href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">{t('keyGet')}<Icon n="external" s={12} /></a>
+        <a className="key-get mt-3 flex items-center justify-center gap-1.5 text-[0.8125rem] text-acc underline underline-offset-2" href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">{t('keyGet')}<Icon n="external" s={12} /></a></>
+  if (narrow) return <Sheet open onClose={onClose} label={t('keyTitle')}><div className="sheet-body relative px-5 pt-1 pb-5 text-ink">{body}</div></Sheet>
+  return (
+    <div className="modal-back" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="modal glass-strong relative w-[min(27rem,100%)] p-6" role="dialog" aria-modal="true" aria-label={t('keyTitle')}>
+        {body}
       </div>
     </div>
   )
