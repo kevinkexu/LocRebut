@@ -7,10 +7,10 @@ sdk: docker
 app_port: 7860
 pinned: false
 license: mit
-short_description: Grounding rebuttals in precedents and the manuscript
+short_description: A local personal assistant for rebuttal revision
 ---
 
-# Rebuttal Dojo: Grounding Conference Rebuttals in Precedents and the Manuscript, Round by Round
+# Rebuttal Dojo: A Local Personal Assistant for Round-by-Round Rebuttal Revision
 
 Add the review, your draft reply and the paper PDF. For every concern of the review, Rebuttal Dojo shows how authors of accepted papers answered similar concerns and judges whether your reply will satisfy the reviewer. Revise and run the next round. It never writes your reply.
 

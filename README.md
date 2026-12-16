@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner_dark.png">
-    <img src="assets/banner_light.png" width="600" alt="Rebuttal Dojo: Grounding Conference Rebuttals in Precedents and the Manuscript, Round by Round">
+    <img src="assets/banner_light.png" width="600" alt="Rebuttal Dojo: A Local Personal Assistant for Round-by-Round Rebuttal Revision">
   </picture>
 </p>
 
