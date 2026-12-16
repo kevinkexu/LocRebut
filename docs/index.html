@@ -130,7 +130,7 @@ footer p{margin-bottom:8px}
 .verdictbox{margin-top:34px;padding-top:26px;border-top:1px solid #d6d2c9}.verdictbox .label{margin-bottom:8px}
 .lead2{font-size:16.5px;line-height:1.55;margin-bottom:14px;color:var(--ink)}
 .verdictbox .turn .say{font-size:16px}
-thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bottom:4px}thead tr.grp+tr th{padding-top:6px}thead th{vertical-align:bottom}th+th,td+td{padding-left:12px}.tscroll{overflow-x:auto}figure.tbl{margin-top:22px;margin-bottom:26px}figure.tbl:not(.wide){margin-inline:0}figure.tbl figcaption{margin-top:0}.figscroll a{text-decoration:none}
+thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bottom:4px}thead tr.grp+tr th{padding-top:6px}thead th{vertical-align:bottom}th+th,td+td{padding-left:12px}.tscroll{overflow-x:auto}tr.brk td{border-top:1px solid var(--rule)}figure.wide.tbl table{table-layout:fixed;min-width:700px}figure.wide.tbl tr.grp th:first-child{border-bottom:0}figure.wide.tbl th,figure.wide.tbl td{width:auto}figure.wide.tbl td+td,figure.wide.tbl tr:not(.grp) th+th{text-align:center;padding-left:0;padding-right:0}figure.wide.tbl tr.grp th+th{border-bottom:0;background:linear-gradient(var(--rule),var(--rule)) center bottom/calc(100% - 16px) 1px no-repeat}figure.tbl{margin-top:22px;margin-bottom:26px}figure.tbl:not(.wide){margin-inline:0}figure.tbl figcaption{margin-top:0}.figscroll a{text-decoration:none}
 @media (max-width:700px){.figscroll{overflow-x:auto}.figscroll img{min-width:660px}}
 </style>
 </head>
@@ -240,19 +240,17 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
   </figure>
 </div>
   <figure class="wide tbl"><div class="tscroll"><table>
-    <thead><tr class="grp"><th></th><th colspan="3">DeepSeek V4.1 Flash</th><th colspan="3">GPT-6 Luna</th><th colspan="3">Qwen4-35B-A3B, local</th></tr><tr><th>Method</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th><th>Macro-F1</th><th>QWK</th><th>Score-Increase AUROC</th></tr></thead>
+    <colgroup><col style="width:22%"><col class="g" style="width:8.66%"><col style="width:8.66%"><col style="width:8.66%"><col class="g" style="width:8.66%"><col style="width:8.66%"><col style="width:8.66%"><col class="g" style="width:8.66%"><col style="width:8.66%"><col style="width:8.66%"></colgroup>
+    <thead><tr class="grp"><th></th><th colspan="3">DeepSeek V4.1 Flash</th><th colspan="3">GPT-6 Luna</th><th colspan="3">Qwen4-35B-A3B</th></tr><tr><th>Method</th><th>F1</th><th>QWK</th><th>AUROC</th><th>F1</th><th>QWK</th><th>AUROC</th><th>F1</th><th>QWK</th><th>AUROC</th></tr></thead>
     <tbody>
-      <tr class="group"><td colspan="10">Reference</td></tr>
       <tr><td style="white-space:nowrap">Always Fully Resolved</td><td>26.3</td><td>0.0</td><td>50.0</td><td>26.3</td><td>0.0</td><td>50.0</td><td>26.3</td><td>0.0</td><td>50.0</td></tr>
-      <tr class="group"><td colspan="10">Reviewer simulation</td></tr>
-      <tr><td style="white-space:nowrap">Single-LLM Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td><td>20.0</td><td>7.1</td><td>46.3</td></tr>
+      <tr class="brk"><td style="white-space:nowrap">Single-LLM Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td><td>20.0</td><td>7.1</td><td>46.3</td></tr>
       <tr><td style="white-space:nowrap">AgentReview</td><td>34.1</td><td>14.7</td><td>55.1</td><td>25.0</td><td>9.5</td><td>48.6</td><td><b>37.7</b></td><td><b>23.3</b></td><td><b>60.9</b></td></tr>
-      <tr class="group"><td colspan="10">Direct judgment</td></tr>
-      <tr><td style="white-space:nowrap">LLM-as-a-Judge</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td><td>31.4</td><td>13.9</td><td>46.4</td><td>37.6</td><td>22.4</td><td>48.8</td></tr>
-      <tr><td style="white-space:nowrap">Rebuttal Dojo, LLM-as-a-Judge + Checks</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td><td>36.7</td><td>16.6</td><td>56.0</td></tr>
+      <tr class="brk"><td style="white-space:nowrap">LLM-as-a-Judge</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td><td>31.4</td><td>13.9</td><td>46.4</td><td>37.6</td><td>22.4</td><td>48.8</td></tr>
+      <tr><td style="white-space:nowrap">Rebuttal Dojo</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td><td>36.7</td><td>16.6</td><td>56.0</td></tr>
     </tbody>
   </table></div>
-    <figcaption>Table 2. Rebuttal outcome prediction on 763 ICML 2026 review–reply pairs. Always Fully Resolved is a reference row, and Qwen4-35B-A3B is served locally.</figcaption>
+    <figcaption>Table 2. Rebuttal outcome prediction on 763 ICML 2026 review–reply pairs, in percent. F1 is macro-F1, AUROC is the Score-Increase AUROC, and Always Fully Resolved is a reference row. The Rebuttal Dojo row is LLM-as-a-Judge + Checks.</figcaption>
   </figure>
 
 

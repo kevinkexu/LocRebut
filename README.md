@@ -117,18 +117,15 @@ All numbers are percentages.
 | Fusion | **75.5** | 61.3 | **75.2** | 58.0 |
 | + reranker | 74.5 | **62.0** | 73.8 | **61.3** |
 
-**Rebuttal outcome prediction** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement. Always Fully Resolved is a reference row. Qwen4-35B-A3B is served locally.
+**Rebuttal outcome prediction** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement, in percent. F1 is macro-F1, AUROC is the Score-Increase AUROC, and Always Fully Resolved is a reference row. The Rebuttal Dojo row is LLM-as-a-Judge + Checks, and Qwen4-35B-A3B is served locally.
 
-| Method | DeepSeek V4.1 Flash Macro-F1 | QWK | Score-Increase AUROC | GPT-6 Luna Macro-F1 | QWK | Score-Increase AUROC | Qwen4-35B-A3B, local Macro-F1 | QWK | Score-Increase AUROC |
+| Method | DeepSeek V4.1 Flash F1 | QWK | AUROC | GPT-6 Luna F1 | QWK | AUROC | Qwen4-35B-A3B F1 | QWK | AUROC |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| *Reference* | | | | | | | | | |
 | Always Fully Resolved | 26.3 | 0.0 | 50.0 | 26.3 | 0.0 | 50.0 | 26.3 | 0.0 | 50.0 |
-| *Reviewer simulation* | | | | | | | | | |
 | Single-LLM Reviewer | 17.3 | 4.0 | 47.2 | 15.7 | 1.6 | **54.3** | 20.0 | 7.1 | 46.3 |
 | AgentReview | 34.1 | 14.7 | 55.1 | 25.0 | 9.5 | 48.6 | **37.7** | **23.3** | **60.9** |
-| *Direct judgment* | | | | | | | | | |
 | LLM-as-a-Judge | 34.1 | **25.0** | **61.4** | 31.4 | 13.9 | 46.4 | 37.6 | 22.4 | 48.8 |
-| Rebuttal Dojo, LLM-as-a-Judge + Checks | **35.9** | 18.9 | 57.3 | **32.4** | **17.7** | 47.7 | 36.7 | 16.6 | 56.0 |
+| Rebuttal Dojo | **35.9** | 18.9 | 57.3 | **32.4** | **17.7** | 47.7 | 36.7 | 16.6 | 56.0 |
 
 Rebuttal Dojo with LLM-as-a-Judge + Checks reaches a macro-F1 higher than or comparable to every compared method on all three models. It reaches the highest macro-F1 on DeepSeek V4.1 Flash, 35.9 against 34.1, and on GPT-6 Luna, 32.4 against 31.4, and a slightly lower macro-F1 than AgentReview on Qwen4-35B-A3B served locally, 36.7 against 37.7.
 
