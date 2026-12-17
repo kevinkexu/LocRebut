@@ -10,7 +10,7 @@ import os, sys, glob, hashlib, tempfile, shutil
 from huggingface_hub import HfApi, Volume
 
 api = HfApi()
-SPACE = os.environ.get("RD_SPACE") or api.whoami()["name"] + "/rebuttal-dojo"
+SPACE = os.environ.get("RD_SPACE") or api.whoami()["name"] + "/LocRebut"
 BUCKET = SPACE   # the private storage carries the same name as the Space
 USER = SPACE.split("/")[0]
 THREADS = ["iclr", "neurips", "icml", "acl", "colm"]

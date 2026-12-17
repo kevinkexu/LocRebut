@@ -209,7 +209,7 @@ def _wp_precs_only(be, case, k=3):
     return sim_wholepaper_plus(be, case, pipeline._selector_rr(precs, concerns), "")
 
 def _dojo(be, case, with_precs=True, k=3, sim="personas_ac", with_check=True, with_extract=True, with_sev=False):
-    """Rebuttal Dojo: concerns -> precedents (concern text only) -> per-concern check against the paper -> review simulation.
+    """LocRebut: concerns -> precedents (concern text only) -> per-concern check against the paper -> review simulation.
     The review-level class is the simulation's own output (the AC's `resolution`); res_rule keeps the rule over the checks for reference.
     Ablations: with_check=False gives the simulation the concern list without verdicts; with_extract=False (implies no check) treats the
     whole review as one query, as the `whole_review` analyst does; with_precs=False drops the precedents."""
@@ -229,7 +229,7 @@ def _dojo(be, case, with_precs=True, k=3, sim="personas_ac", with_check=True, wi
 
 # ---------------- step-3 simulators (pluggable; published methods are added here) ----------------
 def sim_personas_ac(be, case, flat, extra):
-    """Three persona reviewers + an area chair (the Rebuttal Dojo default)."""
+    """Three persona reviewers + an area chair (the LocRebut default)."""
     row = dict(review_text=case["review"], author_response=case["reply"])
     pan = pipeline._panel_personas(be, row, "B", flat, extra=extra)
     ac = pipeline._chair_llm(be, row, "B", flat, pan, extra=extra)

@@ -6,7 +6,7 @@ import os, sys, glob
 from huggingface_hub import HfApi
 
 api = HfApi()
-REPO = os.environ.get("RD_DATASET") or api.whoami()["name"] + "/rebuttal-dojo"
+REPO = os.environ.get("RD_DATASET") or api.whoami()["name"] + "/LocRebut"
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = sys.argv[1]
 api.create_repo(REPO, repo_type="dataset", private=False, exist_ok=True)

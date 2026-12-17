@@ -1,4 +1,4 @@
-"""Prompts and role pipeline for the Rebuttal Dojo agents (role-play reviewer panel + AC aggregation, no new method).
+"""Prompts and role pipeline for the LocRebut agents (role-play reviewer panel + AC aggregation, no new method).
 
 Agents: ConcernAnalyst (split + type; used by the demo), PrecedentRetriever (tool, see retrieve.py), ReviewerPanel (3 personas),
 AreaChair (aggregation), ResponseCoach (gap list; qualitative only).  Evaluation uses the reviewer / AC agents to predict

@@ -56,7 +56,7 @@ export function SettingsModal({ onClose, onExport, onExportMd, onClearChats, onC
               : <button className="chip !text-err" disabled={!nChats} onClick={() => setSure(true)}><Icon n="trash" s={14} />{t('clearChats')}</button>}</Row>
           </>}
           {tab === 'shortcuts' && <div className="mt-1">{sc.map(([a, b]) => <div key={a} className="flex items-center justify-between border-b border-line py-3 text-[0.9375rem] last:border-b-0"><span>{a}</span><span className="flex gap-1">{b.split('+').map(k => <kbd key={k}>{k}</kbd>)}</span></div>)}</div>}
-          {tab === 'about' && <div className="mt-3 max-w-[34rem] text-[0.9375rem] leading-relaxed text-ink2"><p className="mt-0">{t('aboutText')}</p><p className="text-[0.8125rem] text-ink3">{t('version')} 0.3 · <a href="https://github.com/kevinkexu/rebuttal-dojo" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://huggingface.co/datasets/xxxxxxk/rebuttal-dojo" target="_blank" rel="noopener noreferrer">Dataset</a></p></div>}
+          {tab === 'about' && <div className="mt-3 max-w-[34rem] text-[0.9375rem] leading-relaxed text-ink2"><p className="mt-0">{t('aboutText')}</p><p className="text-[0.8125rem] text-ink3">{t('version')} 0.3 · <a href="https://github.com/kevinkexu/LocRebut" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://huggingface.co/datasets/xxxxxxk/LocRebut" target="_blank" rel="noopener noreferrer">Dataset</a></p></div>}
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-# Rebuttal Dojo: replaceable modules
+# LocRebut: replaceable modules
 
 The demo pipeline (`dojo/pipeline.py: stream`) is a chain of seven slots. Each slot has named implementations in a registry (`dojo/registry.py`), and a configuration picks the implementation, its parameters and optionally its own LLM backend. The four stages of the page map to the slots as follows: Concern Extraction is `analyst`, Precedent Retrieval is `retriever` and `selector`, Response Verification is `outlook` and `coach`, and Multi-Agent Review Simulation is `panel` and `area_chair`. To try another method or model, add a function with `@R.register(slot, name)` and select it in the configuration. The page, the NDJSON events and the evaluation scripts do not change.
 

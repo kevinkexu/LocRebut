@@ -1,8 +1,8 @@
 {
-  "name": "Rebuttal Dojo",
-  "subtitle": "A Local Personal Assistant for Round-by-Round Rebuttal Revision",
+  "name": "LocRebut",
+  "subtitle": "A Local Assistant for Round-by-Round Rebuttal Revision",
   "subtitle_lines": [
-   "A Local Personal Assistant",
+   "A Local Assistant",
    "for Round-by-Round Rebuttal Revision"
   ]
 }

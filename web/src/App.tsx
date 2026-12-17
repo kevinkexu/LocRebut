@@ -346,7 +346,7 @@ export default function App() {
           <div className="in glass">
             <div className="flex items-center gap-2.5 px-3.5 pt-3.5 pb-2">
               <Logo s={32} />
-              <span className="flex-1 text-[1.0625rem] font-bold tracking-tight">Rebuttal Dojo</span>
+              <span className="flex-1 text-[1.0625rem] font-bold tracking-tight">LocRebut</span>
               <button className="hv grid size-9 place-items-center" aria-label={t('closeSide')} onClick={() => setSide(false)}><Icon n="sidebar" s={18} /></button>
             </div>
             <div className="px-2.5 pt-1"><button className="chip w-full !justify-center !py-2.5 !text-[0.875rem] !font-semibold" onClick={newChat}><Icon n="plus" s={16} />{t('newChat')}</button></div>
@@ -372,7 +372,7 @@ export default function App() {
           {phone ? <div className="mbar">
             <button className="hv grid size-9 place-items-center rounded-full" aria-label={t('openSide')} onClick={() => setSide(true)}><Icon n="sidebar" s={18} /></button>
             <button className="hv grid size-9 place-items-center rounded-full" aria-label={t('newChat')} onClick={newChat}><Icon n="new-chat" s={18} /></button>
-            <div className="min-w-0 flex-1 truncate px-1 text-center text-[0.9375rem] font-semibold">{chat ? chat.title : 'Rebuttal Dojo'}</div>
+            <div className="min-w-0 flex-1 truncate px-1 text-center text-[0.9375rem] font-semibold">{chat ? chat.title : 'LocRebut'}</div>
             {chat ? <button className="hv grid size-9 place-items-center rounded-full" aria-label={t('exportChat')} onClick={() => { download(slug(chat.title) + '.md', chatMd(chat), 'text/markdown'); setToast('✓ ' + t('exportChat')) }}><Icon n="download" s={17} /></button> : <span className="size-9" />}
           </div> :
           <div className="pointer-events-none absolute top-2.5 right-3 left-3 z-20 flex h-11 items-center gap-2">
@@ -421,8 +421,8 @@ export default function App() {
         </main>
 
         {settingsOpen && <SettingsModal nChats={chats.length} onClose={() => setSettingsOpen(false)}
-          onExport={() => download('rebuttal-dojo-chats.json', JSON.stringify(chats, null, 1), 'application/json')}
-          onExportMd={() => download('rebuttal-dojo-chats.md', chats.map(chatMd).join('\n\n\n'), 'text/markdown')}
+          onExport={() => download('locrebut-chats.json', JSON.stringify(chats, null, 1), 'application/json')}
+          onExportMd={() => download('locrebut-chats.md', chats.map(chatMd).join('\n\n\n'), 'text/markdown')}
           onClearChats={() => { newChat(); setChats([]); LS.set('rd.chats', []) }}
           onClearKey={() => { saveKey('', false); setOwnKey(''); localStorage.removeItem('rd.key'); const e = LS.get('rd.ep'); if (e) LS.set('rd.ep', { ...e, remember: false }); setToast('✓') }} />}
         {keyOpen && <KeyModal value={ownKey} onSave={setOwnKey} onClose={() => setKeyOpen(false)} />}

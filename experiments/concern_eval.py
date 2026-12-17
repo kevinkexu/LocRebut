@@ -125,7 +125,7 @@ PANEL_AC_CONCERNS = ("You are the area chair of a simulated review panel. You re
                      "with one status per numbered concern, in order.")
 
 def m_panel(c, con, reply):
-    """Rebuttal Dojo's review simulation: reviewer mirror + author advocate (one parallel round, major concerns) -> area chair, whose output
+    """LocRebut's review simulation: reviewer mirror + author advocate (one parallel round, major concerns) -> area chair, whose output
     is the list of concerns still open for this reviewer and the overall verdict. Per-concern checks and precedents are evidence."""
     pipeline.tag_severity(BE, c["review"], con)
     ms = E.ms_of(c["paper"])

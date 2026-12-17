@@ -1,4 +1,4 @@
-"""Rebuttal Dojo web demo: static page plus JSON endpoints.  python server.py --port 8501
+"""LocRebut web demo: static page plus JSON endpoints.  python server.py --port 8501
 env: RD_RETR_URL (retrieval service), DOJO_ENV (API keys for the built-in presets), RD_PRESETS (presets.json),
      RD_TOKEN (if set, the page needs ?k=<token> once; a cookie keeps the browser in), RD_BASE_URL / RD_API_KEY (one OpenAI-compatible endpoint whose /models fill the picker), RD_ALLOW_CUSTOM=0 (disable custom endpoints),
      RD_PUBLIC=1 (anyone may open the page and runs on their own API key; only a visitor with the link's key uses the server's keys), RD_CUSTOM_HOSTS (hosts a custom endpoint may use)"""
@@ -18,7 +18,7 @@ MIME = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/ja
 
 TOKEN = os.environ.get("RD_TOKEN", "")
 TOKEN_SHA = os.environ.get("RD_TOKEN_SHA256", "")   # a deployment can hold only the hash of the link's key
-NO_KEY = "<!doctype html><meta charset=utf-8><title>Rebuttal Dojo</title><p style='font:16px system-ui;margin:3rem'>Please open the full link you were given, including the part after ?k=.</p>".encode()
+NO_KEY = "<!doctype html><meta charset=utf-8><title>LocRebut</title><p style='font:16px system-ui;margin:3rem'>Please open the full link you were given, including the part after ?k=.</p>".encode()
 
 def _ok(v):
     if not v: return False

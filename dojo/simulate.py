@@ -215,11 +215,11 @@ def _run(fn_name, modes, backend, review, reply, concerns, flat, checks, evidenc
     with E._load: E._txt.pop(case["paper"], None)
     return _out(r, who, checks, concerns)
 
-@register("outcome_judge", "Default. One judge reads the paper, the review and the reply, with Dojo's per-concern checks, major/minor tags and precedents as advisory evidence and the 5,000-character rebuttal context (Table 2: best macro-F1).")
+@register("outcome_judge", "Default. One judge reads the paper, the review and the reply, with LocRebut's per-concern checks, major/minor tags and precedents as advisory evidence and the 5,000-character rebuttal context (Table 2: best macro-F1).")
 def _outcome_judge(backend, review, reply, concerns, flat, checks, evidence_texts, history, cfg, this_round=1, manuscript=None, title="", **kw):
     return _run("sim_wholepaper_plus", {"cal"}, backend, review, reply, concerns, flat, checks, evidence_texts, history, manuscript, title, who="Outcome judge")
 
-@register("whole_paper", "One LLM reads the paper, the review and the reply, nothing else from Dojo.")
+@register("whole_paper", "One LLM reads the paper, the review and the reply, nothing else from LocRebut.")
 def _whole_paper(backend, review, reply, concerns, flat, checks, evidence_texts, history, cfg, this_round=1, manuscript=None, title="", **kw):
     return _run("sim_wholepaper_plus", set(), backend, review, reply, concerns, flat, checks, evidence_texts, history, manuscript, title, advisory=False, who="Single reader")
 
@@ -238,8 +238,8 @@ def _calibrated_panel(backend, review, reply, concerns, flat, checks, evidence_t
 
 # the mode menu of the page, best first (the evaluation's ranking; no scores are shown)
 for _n, _label, _tag, _doc, _order, _kind in [
-    ("outcome_judge", "LLM-as-a-Judge + Checks", "", "Reads the paper, the review, your reply and Dojo's concern-by-concern coverage and citation verification, then predicts whether the reviewer will be satisfied.", 10, "single"),
-    ("whole_paper", "LLM-as-a-Judge", "", "Reads only the paper, the review and your reply, without Dojo's coverage and citation verification.", 20, "single"),
+    ("outcome_judge", "LLM-as-a-Judge + Checks", "", "Reads the paper, the review, your reply and LocRebut's concern-by-concern coverage and citation verification, then predicts whether the reviewer will be satisfied.", 10, "single"),
+    ("whole_paper", "LLM-as-a-Judge", "", "Reads only the paper, the review and your reply, without LocRebut's coverage and citation verification.", 20, "single"),
     ("calibrated_panel", "Multi-Agent Debate", "", "Watch a committee argue: one member role-plays your reviewer, one argues your side, and an area chair decides. It judges strictly.", 30, "panel"),
     ("agentreview", "AgentReview", "", "A simulated reviewer takes on the original reviewer's persona, as in AgentReview, and updates the review and score after your reply.", 40, "single"),
     ("liang", "Single-LLM Reviewer", "", "One simulated reviewer re-reads the paper with your reply and writes an updated review.", 50, "single")]:

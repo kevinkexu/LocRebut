@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner_dark.png">
-    <img src="assets/banner_light.png" width="600" alt="Rebuttal Dojo: A Local Personal Assistant for Round-by-Round Rebuttal Revision">
+    <img src="assets/banner_light.png" width="600" alt="LocRebut: A Local Assistant for Round-by-Round Rebuttal Revision">
   </picture>
 </p>
 
@@ -11,21 +11,21 @@
 </p>
 
 <p align="center">
-  Rebuttal Dojo takes the review, your draft reply and the paper PDF and does two jobs for every concern of the review:
+  LocRebut takes the review, your draft reply and the paper PDF and does two jobs for every concern of the review:
   it shows how authors of accepted papers answered similar concerns, and it judges whether your reply will satisfy the reviewer.
   You revise and run the next round. It never writes the reply for you.
 </p>
 
 <p align="center">
-  <a href="https://kevinkexu.github.io/rebuttal-dojo/"><b>Project page</b></a> &nbsp;·&nbsp;
-  <a href="https://kevinkexu.github.io/rebuttal-dojo/#video"><b>2-minute video</b></a> &nbsp;·&nbsp;
-  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><b>Live demo</b></a> &nbsp;·&nbsp;
-  <a href="https://huggingface.co/datasets/xxxxxxk/rebuttal-dojo"><b>Dataset</b></a> &nbsp;·&nbsp;
+  <a href="https://kevinkexu.github.io/LocRebut/"><b>Project page</b></a> &nbsp;·&nbsp;
+  <a href="https://kevinkexu.github.io/LocRebut/#video"><b>2-minute video</b></a> &nbsp;·&nbsp;
+  <a href="https://xxxxxxk-locrebut.hf.space"><b>Live demo</b></a> &nbsp;·&nbsp;
+  <a href="https://huggingface.co/datasets/xxxxxxk/LocRebut"><b>Dataset</b></a> &nbsp;·&nbsp;
   Paper&nbsp;(coming&nbsp;soon)
 </p>
 
 <p align="center">
-  <a href="https://xxxxxxk-rebuttal-dojo.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Revision Rounds panel, the Outcome Prediction by LLM-as-a-Judge + Checks and Coverage and Citation Verification"></a>
+  <a href="https://xxxxxxk-locrebut.hf.space"><img src="assets/app-rounds.jpg" width="100%" alt="The web app after two rounds: the review and the next reply on the left; on the right the Revision Rounds panel, the Outcome Prediction by LLM-as-a-Judge + Checks and Coverage and Citation Verification"></a>
 </p>
 
 ## How it works
@@ -44,7 +44,7 @@ A run takes three inputs, all required: the review, your draft reply and the pap
 
 ## Try it online
 
-1. Open the [live demo](https://xxxxxxk-rebuttal-dojo.hf.space).
+1. Open the [live demo](https://xxxxxxk-locrebut.hf.space).
 2. Click **API key** and paste your own [OpenRouter key](https://openrouter.ai/keys). It stays in your browser, is sent only with your requests, and is not stored or logged.
 3. Pick a built-in example, or paste your own review and draft and add your paper PDF, then click **Run Round 1**.
 4. Edit the reply and run the next round. On a built-in example, the first draft was written for the demo and is not the authors' text; their real reply is offered as the next round.
@@ -54,12 +54,12 @@ After a quiet period the demo needs a minute or two to wake up.
 ## Run it yourself
 
 ```bash
-git clone https://github.com/kevinkexu/rebuttal-dojo.git
-cd rebuttal-dojo
+git clone https://github.com/kevinkexu/LocRebut.git
+cd LocRebut
 pip install -r requirements.txt
 
 # the precedent library, about 1.1 GB
-hf download xxxxxxk/rebuttal-dojo --repo-type dataset --local-dir exp
+hf download xxxxxxk/LocRebut --repo-type dataset --local-dir exp
 
 # the retrieval service
 python dojo/retr_server.py --port 8765 &
@@ -79,7 +79,7 @@ Open http://localhost:8501. The built front end is committed in `web/dist/`, so 
 
 ## Run fully local
 
-Rebuttal Dojo runs locally and offline with a locally served open model: the manuscript, the review and the draft reply never leave your machine. Set `RD_OFFLINE=1` to start it this way.
+LocRebut runs locally and offline with a locally served open model: the manuscript, the review and the draft reply never leave your machine. Set `RD_OFFLINE=1` to start it this way.
 
 ```bash
 # install the retrieval models (the precedent library was downloaded above)
@@ -101,7 +101,7 @@ With `RD_OFFLINE=1`, the app sends model calls only to servers on this machine o
 
 In a full round run in a sandbox with no network access beyond loopback, the app connected only to the local model server and the retrieval service.
 
-The [online demo](https://xxxxxxk-rebuttal-dojo.hf.space) calls a hosted model and is meant for public papers and the built-in examples.
+The [online demo](https://xxxxxxk-locrebut.hf.space) calls a hosted model and is meant for public papers and the built-in examples.
 
 ## Results
 
@@ -117,7 +117,7 @@ All numbers are percentages.
 | Fusion | **75.5** | 61.3 | **75.2** | 58.0 |
 | + reranker | 74.5 | **62.0** | 73.8 | **61.3** |
 
-**Rebuttal outcome prediction** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement, in percent. F1 is macro-F1, AUROC is the Score-Increase AUROC, and Always Fully Resolved is a reference row. The Rebuttal Dojo row is LLM-as-a-Judge + Checks, and Qwen4-35B-A3B is served locally.
+**Rebuttal outcome prediction** on 763 ICML 2026 review–reply pairs, labeled with the reviewer's own rebuttal acknowledgement, in percent. F1 is macro-F1, AUROC is the Score-Increase AUROC, and Always Fully Resolved is a reference row. The LocRebut row is LLM-as-a-Judge + Checks, and Qwen4-35B-A3B is served locally.
 
 | Method | DeepSeek V4.1 Flash F1 | QWK | AUROC | GPT-6 Luna F1 | QWK | AUROC | Qwen4-35B-A3B F1 | QWK | AUROC |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -125,13 +125,13 @@ All numbers are percentages.
 | Single-LLM Reviewer | 17.3 | 4.0 | 47.2 | 15.7 | 1.6 | **54.3** | 20.0 | 7.1 | 46.3 |
 | AgentReview | 34.1 | 14.7 | 55.1 | 25.0 | 9.5 | 48.6 | **37.7** | **23.3** | **60.9** |
 | LLM-as-a-Judge | 34.1 | **25.0** | **61.4** | 31.4 | 13.9 | 46.4 | 37.6 | 22.4 | 48.8 |
-| Rebuttal Dojo | **35.9** | 18.9 | 57.3 | **32.4** | **17.7** | 47.7 | 36.7 | 16.6 | 56.0 |
+| LocRebut | **35.9** | 18.9 | 57.3 | **32.4** | **17.7** | 47.7 | 36.7 | 16.6 | 56.0 |
 
-Rebuttal Dojo with LLM-as-a-Judge + Checks reaches a macro-F1 higher than or comparable to every compared method on all three models. It reaches the highest macro-F1 on DeepSeek V4.1 Flash, 35.9 against 34.1, and on GPT-6 Luna, 32.4 against 31.4, and a slightly lower macro-F1 than AgentReview on Qwen4-35B-A3B served locally, 36.7 against 37.7.
+LocRebut with LLM-as-a-Judge + Checks reaches a macro-F1 higher than or comparable to every compared method on all three models. It reaches the highest macro-F1 on DeepSeek V4.1 Flash, 35.9 against 34.1, and on GPT-6 Luna, 32.4 against 31.4, and a slightly lower macro-F1 than AgentReview on Qwen4-35B-A3B served locally, 36.7 against 37.7.
 
 ## Reproduce the experiments
 
-The library and the retrieval test sets are in the [dataset](https://huggingface.co/datasets/xxxxxxk/rebuttal-dojo). Download it into `exp/` as above, or point `DOJO_ROOT` at it. The experiment code is in `experiments/`: `judge.py` and `metrics.py` judge and score precedent retrieval, and `icml_eval.py` runs the rebuttal outcome prediction evaluation on ICML 2026.
+The library and the retrieval test sets are in the [dataset](https://huggingface.co/datasets/xxxxxxk/LocRebut). Download it into `exp/` as above, or point `DOJO_ROOT` at it. The experiment code is in `experiments/`: `judge.py` and `metrics.py` judge and score precedent retrieval, and `icml_eval.py` runs the rebuttal outcome prediction evaluation on ICML 2026.
 
 ## Repository layout
 
@@ -143,7 +143,7 @@ The library and the retrieval test sets are in the [dataset](https://huggingface
 
 ## Responsible use
 
-Rebuttal Dojo is a practice tool. Simulated reactions are not predictions of what your reviewers or area chair will decide. Check your venue's policy before sending review text to a model provider, and [run it fully local](#run-fully-local) if it must stay on your machine.
+LocRebut is a practice tool. Simulated reactions are not predictions of what your reviewers or area chair will decide. Check your venue's policy before sending review text to a model provider, and [run it fully local](#run-fully-local) if it must stay on your machine.
 
 ## License
 

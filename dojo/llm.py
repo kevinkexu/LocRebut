@@ -1,4 +1,4 @@
-"""Unified chat interface for the Rebuttal Dojo experiments.
+"""Unified chat interface for the LocRebut experiments.
 
 Backends (name -> how it is reached):
   qwen4max   DashScope OpenAI-compatible endpoint (qwen-4-max-endpoint, qwen-4-max-key)

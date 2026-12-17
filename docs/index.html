@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rebuttal Dojo: A Local Personal Assistant for Round-by-Round Rebuttal Revision</title>
-<meta name="description" content="For every concern of a review, Rebuttal Dojo shows how authors of accepted papers answered similar concerns and judges whether your reply will satisfy the reviewer.">
+<title>LocRebut: A Local Assistant for Round-by-Round Rebuttal Revision</title>
+<meta name="description" content="For every concern of a review, LocRebut shows how authors of accepted papers answered similar concerns and judges whether your reply will satisfy the reviewer.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Rebuttal Dojo: A Local Personal Assistant for Round-by-Round Rebuttal Revision">
+<meta property="og:title" content="LocRebut: A Local Assistant for Round-by-Round Rebuttal Revision">
 <meta property="og:description" content="Shows how similar concerns were answered and judges whether your reply will satisfy the reviewer, round by round.">
-<meta property="og:url" content="https://kevinkexu.github.io/rebuttal-dojo/">
-<meta property="og:image" content="https://kevinkexu.github.io/rebuttal-dojo/assets/og.jpg">
+<meta property="og:url" content="https://kevinkexu.github.io/LocRebut/">
+<meta property="og:image" content="https://kevinkexu.github.io/LocRebut/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/logo.png">
 <style>
@@ -138,27 +138,27 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 
 <header>
   <img class="logo" src="assets/logo.png" alt="">
-  <h1>Rebuttal Dojo</h1>
-  <p class="sub">A Local Personal Assistant for Round-by-Round Rebuttal Revision</p>
+  <h1>LocRebut</h1>
+  <p class="sub">A Local Assistant for Round-by-Round Rebuttal Revision</p>
   <p class="authors"><span><a href="https://kevinkexu.github.io/">Ke Xu</a></span><span><a href="https://wuizakaseiyo.github.io/">Yuxuan Huang</a></span><span><a href="https://mengfn.github.io/">Meng Fang</a></span></p>
   <p class="where">University of Liverpool</p>
   <p class="links">
     <a href="#video">Video</a>
-    <a href="https://xxxxxxk-rebuttal-dojo.hf.space">Live demo</a>
-    <a href="https://github.com/kevinkexu/rebuttal-dojo">Code</a>
-    <a href="https://huggingface.co/datasets/xxxxxxk/rebuttal-dojo">Dataset</a>
+    <a href="https://xxxxxxk-locrebut.hf.space">Live demo</a>
+    <a href="https://github.com/kevinkexu/LocRebut">Code</a>
+    <a href="https://huggingface.co/datasets/xxxxxxk/LocRebut">Dataset</a>
     <span>Paper, coming soon</span>
   </p>
 </header>
 
 <figure class="film" id="video">
   <div class="frame">
-  <video controls playsinline preload="metadata" poster="assets/video-poster.jpg" aria-label="Two-minute video introducing Rebuttal Dojo">
+  <video controls playsinline preload="metadata" poster="assets/video-poster.jpg" aria-label="Two-minute video introducing LocRebut">
     <source src="assets/video.mp4" type="video/mp4">
     <track kind="captions" src="assets/video.vtt" srclang="en" label="English">
   </video>
   </div>
-  <figcaption>Rebuttal Dojo in two minutes, with sound.</figcaption>
+  <figcaption>LocRebut in two minutes, with sound.</figcaption>
 </figure>
 
 <div class="page">
@@ -173,7 +173,7 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
   </ol>
 </nav>
 
-<section class="mark" id="review" aria-label="A sample review marked up by Rebuttal Dojo">
+<section class="mark" id="review" aria-label="A sample review marked up by LocRebut">
   <div class="sheet">
     <h2>A marked-up review</h2>
     <div class="label blk"><b>The review</b><span>Click an underlined concern. <span class="done" style="color:var(--done)">Green</span> is addressed, <span class="open" style="color:var(--open)">red</span> is unaddressed.</span></div>
@@ -193,14 +193,14 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 </div>
 <aside class="aside" style="margin-top:104px">The library holds 365,776 concern–reply records from 24,287 accepted papers at ICLR 2023–2025, ICML 2025 and NeurIPS 2023–2025.</aside>
 <div class="col">
-  <p>Rebuttal Dojo takes the review, your draft reply and the paper PDF and does two jobs for every concern of the review. It shows how authors successfully answered similar concerns in accepted papers, and its Rebuttal Outcome Prediction step judges whether the current reply will satisfy the reviewer after checking each concern and each pointer of the reply against the manuscript. You revise the draft and run the next round, and the Rebuttal Outcome Prediction step sees the earlier rounds. <b>It never writes the reply for you.</b></p>
+  <p>LocRebut takes the review, your draft reply and the paper PDF and does two jobs for every concern of the review. It shows how authors successfully answered similar concerns in accepted papers, and its Rebuttal Outcome Prediction step judges whether the current reply will satisfy the reviewer after checking each concern and each pointer of the reply against the manuscript. You revise the draft and run the next round, and the Rebuttal Outcome Prediction step sees the earlier rounds. <b>It never writes the reply for you.</b></p>
 
   <h2 id="how">How it works</h2>
   <p>A run takes three inputs, all required: the review, your draft reply and your paper as a PDF. The built-in examples are ICLR 2023 submissions whose PDFs were parsed in advance with MinerU, so tables, figures and sections are read in full, and their own discussions are left out of the precedents. A PDF you upload to the online demo is read as plain text, and the page says so.</p>
 </div>
 <figure class="wide">
   <div class="figscroll"><a href="assets/system.png"><img src="assets/system.png" width="2754" height="1643" style="display:block;width:100%;height:auto" alt="Review Point Extraction splits the review into concerns. For each concern, Precedent Retrieval finds how similar concerns fared among 365,776 records. Rebuttal Outcome Prediction first runs Coverage and Citation Verification on the draft reply against the paper, then an evaluation method, by direct judgment or reviewer simulation, gives the resolution and the score-increase probability. The author revises the reply over revision rounds."></a></div>
-  <figcaption>Figure 1. The two jobs Rebuttal Dojo runs for every concern of the review, and the revision rounds around them.</figcaption>
+  <figcaption>Figure 1. The two jobs LocRebut runs for every concern of the review, and the revision rounds around them.</figcaption>
 </figure>
 <div class="col">
   <p><b>Review Point Extraction.</b> The review is split into concerns, each with its type and a major or minor tag.</p>
@@ -225,7 +225,7 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 
 <div class="col">
   <h2 id="results">Results</h2>
-  <p>Fused retrieval finds the best precedents on concerns from conferences later than the library, and on 763 ICML 2026 review–reply pairs labeled with the reviewer’s own rebuttal acknowledgement, Rebuttal Dojo with LLM-as-a-Judge + Checks reaches a macro-F1 higher than or comparable to every compared method on all three models. It reaches the highest macro-F1 on DeepSeek V4.1 Flash, 35.9 against 34.1, and on GPT-6 Luna, 32.4 against 31.4, and a slightly lower macro-F1 than AgentReview on Qwen4-35B-A3B served locally, 36.7 against 37.7. All numbers are percentages.</p>
+  <p>Fused retrieval finds the best precedents on concerns from conferences later than the library, and on 763 ICML 2026 review–reply pairs labeled with the reviewer’s own rebuttal acknowledgement, LocRebut with LLM-as-a-Judge + Checks reaches a macro-F1 higher than or comparable to every compared method on all three models. It reaches the highest macro-F1 on DeepSeek V4.1 Flash, 35.9 against 34.1, and on GPT-6 Luna, 32.4 against 31.4, and a slightly lower macro-F1 than AgentReview on Qwen4-35B-A3B served locally, 36.7 against 37.7. All numbers are percentages.</p>
   <figure class="tbl"><div class="tscroll"><table>
     <thead><tr class="grp"><th></th><th colspan="2">ICLR 2026</th><th colspan="2">NeurIPS 2026</th></tr><tr><th>Retriever</th><th>nDCG@5</th><th>Success@5</th><th>nDCG@5</th><th>Success@5</th></tr></thead>
     <tbody>
@@ -247,25 +247,25 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
       <tr class="brk"><td style="white-space:nowrap">Single-LLM Reviewer</td><td>17.3</td><td>4.0</td><td>47.2</td><td>15.7</td><td>1.6</td><td><b>54.3</b></td><td>20.0</td><td>7.1</td><td>46.3</td></tr>
       <tr><td style="white-space:nowrap">AgentReview</td><td>34.1</td><td>14.7</td><td>55.1</td><td>25.0</td><td>9.5</td><td>48.6</td><td><b>37.7</b></td><td><b>23.3</b></td><td><b>60.9</b></td></tr>
       <tr class="brk"><td style="white-space:nowrap">LLM-as-a-Judge</td><td>34.1</td><td><b>25.0</b></td><td><b>61.4</b></td><td>31.4</td><td>13.9</td><td>46.4</td><td>37.6</td><td>22.4</td><td>48.8</td></tr>
-      <tr><td style="white-space:nowrap">Rebuttal Dojo</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td><td>36.7</td><td>16.6</td><td>56.0</td></tr>
+      <tr><td style="white-space:nowrap">LocRebut</td><td><b>35.9</b></td><td>18.9</td><td>57.3</td><td><b>32.4</b></td><td><b>17.7</b></td><td>47.7</td><td>36.7</td><td>16.6</td><td>56.0</td></tr>
     </tbody>
   </table></div>
-    <figcaption>Table 2. Rebuttal outcome prediction on 763 ICML 2026 review–reply pairs, in percent. F1 is macro-F1, AUROC is the Score-Increase AUROC, and Always Fully Resolved is a reference row. The Rebuttal Dojo row is LLM-as-a-Judge + Checks.</figcaption>
+    <figcaption>Table 2. Rebuttal outcome prediction on 763 ICML 2026 review–reply pairs, in percent. F1 is macro-F1, AUROC is the Score-Increase AUROC, and Always Fully Resolved is a reference row. The LocRebut row is LLM-as-a-Judge + Checks.</figcaption>
   </figure>
 
 
 <div class="col">
   <h2 id="local">Running it yourself</h2>
   <p>The commands below start the retrieval service and the web app.</p>
-<pre>git clone https://github.com/kevinkexu/rebuttal-dojo.git
-cd rebuttal-dojo
+<pre>git clone https://github.com/kevinkexu/LocRebut.git
+cd LocRebut
 pip install -r requirements.txt
-hf download xxxxxxk/rebuttal-dojo --repo-type dataset --local-dir exp
+hf download xxxxxxk/LocRebut --repo-type dataset --local-dir exp
 python dojo/retr_server.py --port 8765 &amp;
 cp dojo/presets.example.json dojo/presets.json
 export OPENROUTER_API_KEY=...
 RD_RETR_URL=http://127.0.0.1:8765 python dojo/server.py --port 8501</pre>
-  <p>Then open <code>localhost:8501</code>. Every model is reached through the OpenAI chat-completions format, so OpenAI, OpenRouter, vLLM, SGLang, Ollama and LM Studio all work, and Rebuttal Dojo runs locally and offline with a locally served open model, so the manuscript, the review and the draft reply never leave your machine. Set <code>RD_OFFLINE=1</code> to run it this way. The page loads its own fonts and nothing from other sites. The online demo calls a hosted model and is meant for public papers. For the full parse of your own PDFs, install MinerU and set <code>RD_MINERU</code> to its <code>mineru-kit</code> command. Each stage is a module you can replace. The <a href="https://github.com/kevinkexu/rebuttal-dojo#run-fully-local">README</a> covers running fully local, without a GPU and with other models.</p>
+  <p>Then open <code>localhost:8501</code>. Every model is reached through the OpenAI chat-completions format, so OpenAI, OpenRouter, vLLM, SGLang, Ollama and LM Studio all work, and LocRebut runs locally and offline with a locally served open model, so the manuscript, the review and the draft reply never leave your machine. Set <code>RD_OFFLINE=1</code> to run it this way. The page loads its own fonts and nothing from other sites. The online demo calls a hosted model and is meant for public papers. For the full parse of your own PDFs, install MinerU and set <code>RD_MINERU</code> to its <code>mineru-kit</code> command. Each stage is a module you can replace. The <a href="https://github.com/kevinkexu/LocRebut#run-fully-local">README</a> covers running fully local, without a GPU and with other models.</p>
 </div>
 
 <footer>
