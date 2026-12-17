@@ -14,8 +14,8 @@ How did other authors answer this?
 00:00:09.400 --> 00:00:10.840
 And did it work?
 
-00:00:11.590 --> 00:00:13.670
-This is Rebuttal Dojo.
+00:00:11.590 --> 00:00:13.430
+This is LocRebut.
 
 00:00:14.220 --> 00:00:19.100
 One review hides several concerns,
@@ -29,11 +29,11 @@ thousand concern and reply pairs from
 accepted papers, with how the authors
 replied, and whether the score went up.
 
-00:00:29.240 --> 00:00:33.780
-Rebuttal Dojo extracts the concerns,
+00:00:29.240 --> 00:00:33.380
+LocRebut extracts the concerns,
 retrieves precedents,
 
-00:00:33.800 --> 00:00:37.640
+00:00:33.400 --> 00:00:37.080
 checks coverage and citations,
 and predicts the outcome.
 
@@ -105,10 +105,10 @@ and nothing leaves your machine.
 On reviews from 2026,
 fused retrieval ranks precedents best.
 
-00:01:52.293 --> 00:01:54.113
-Try Rebuttal Dojo.
+00:01:52.293 --> 00:01:53.793
+Try LocRebut.
 
-00:01:54.293 --> 00:01:57.253
+00:01:54.053 --> 00:01:56.933
 Know how it was answered,
 before you answer.
 
