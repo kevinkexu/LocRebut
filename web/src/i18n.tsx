@@ -14,6 +14,7 @@ export const loadSettings = (): Settings => ({ ...DEFAULTS, lang: detectLang(), 
 
 type Dict = Record<string, string>
 const en: Dict = {
+  readerTitle: 'Your paper', readerAll: 'All', readerTables: 'Tables {n}', readerFigures: 'Figures {n}', readerJump: 'Jump to…', readerHide: 'Close', readerCited: 'Cited in the reply: {x}', readerHere: 'Selected passage', readerNotFound: '{x} is not in the parsed paper.', readerEmptyH: 'Your paper appears here', readerEmptyP: 'Add the paper PDF and its sections, tables and figures show up here. Click a location in the checks to see it in the paper.', readerNone: 'Nothing could be read from this paper.', readerOpen: 'Paper', readerShow: 'Show in paper',
   ml_outcome_judge: "Neutral judge decides directly",
   ml_whole_paper: "Neutral judge, paper, review and reply only",
   ml_calibrated_panel: "Two sides debate, area chair decides",
@@ -123,6 +124,7 @@ const en: Dict = {
   ppDelta: '{d} pp', chatHistory: 'Chat history',
 }
 const zh: Dict = {
+  readerTitle: '论文原文', readerAll: '全部', readerTables: '表格 {n}', readerFigures: '图 {n}', readerJump: '跳转到…', readerHide: '关闭', readerCited: '回复中引用：{x}', readerHere: '选中的段落', readerNotFound: '解析后的论文里没有 {x}。', readerEmptyH: '论文会显示在这里', readerEmptyP: '上传论文 PDF 后，章节、表格和图会出现在这里。点击核验里的位置，就能在论文里看到原文。', readerNone: '没能读出这篇论文的内容。', readerOpen: '论文', readerShow: '在论文中查看',
   ml_outcome_judge: "中立裁判直接判",
   ml_whole_paper: "中立裁判，仅看原始材料",
   ml_calibrated_panel: "双方辩论，领域主席裁定",

@@ -3,6 +3,7 @@ import { ModeIcon } from './ModePicker'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useI, NOW, tr, locVerdict, ptrLoc } from './i18n'
 import { Icon, Sk, nice, shorten, venueY } from './ui'
+import { gotoPaper } from './PaperReader'
 
 export type Turn = {
   id: string; review: string; draft: string; hasDraft: boolean; label: string; followUp: boolean
@@ -193,7 +194,7 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
         <div className="diag-bar">{checks.map((c: any) => <i key={c.concern} className={c.status} />)}</div>
       </div>
       {pointers.length > 0 && <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink2"><span>{tt('replyCites')}</span>
-        {pointers.map((p: any, i: number) => <span key={i} className={`pill ${p.exists === false ? 'x' : p.exists ? 'r' : ''}`} title={p.exists === false ? tt('ptrMissingTip') : p.exists == null ? tt('ptrUnknownTip') : tt('ptrFoundTip')}>{p.exists === false ? '✕ ' : p.exists ? '✓ ' : '? '}{ptrLoc(p)}</span>)}
+        {pointers.map((p: any, i: number) => <button key={i} className={`pill ${p.exists === false ? 'x' : p.exists ? 'r' : ''}`} title={p.exists === false ? tt('ptrMissingTip') : p.exists == null ? tt('ptrUnknownTip') : tt('ptrFoundTip')} onClick={() => gotoPaper({ kind: p.kind, label: p.label })}>{p.exists === false ? '✕ ' : p.exists ? '✓ ' : '? '}{ptrLoc(p)}</button>)}
       </div>}
       {(() => {
         const grouped = checks.some((c: any) => c.severity)
@@ -215,7 +216,7 @@ function Check({ checks, flips, evidence, coverage, names, concerns, done, activ
                 {pass.length > 0 && <>
                   <div className="lbl mt-3 mb-1">{tt('inYourPaper')}</div>
                   {[pass[0], ...(ev === c.concern ? pass.slice(1) : [])].map((p: any, i: number) => <div key={i} className="prec-full scroll !mt-2">
-                    <div className="prec-fk">{[p.page != null ? tt('pageN', { n: p.page }) : '', p.section, ...(p.anchors || [])].filter(Boolean).join(' · ')}</div>
+                    <div className="prec-fk">{[p.page != null ? tt('pageN', { n: p.page }) : '', p.section, ...(p.anchors || [])].filter(Boolean).join(' · ')}{p.idx != null && <button className="linkbtn ml-2 !text-[0.75rem]" onClick={() => gotoPaper({ kind: '', label: '', idx: p.idx })}>{tt('readerShow')}</button>}</div>
                     <div className="prec-ft">{plainMd(p.text)}</div></div>)}
                   {pass.length > 1 && <button className="prec-more mt-2" aria-expanded={ev === c.concern} onClick={() => setEv(ev === c.concern ? null : c.concern)}>{ev === c.concern ? tt('showFewer') : tt('morePassages', { n: pass.length - 1 })}{chev(ev === c.concern)}</button>}
                 </>}
@@ -248,7 +249,7 @@ function FullReview({ text, tt }: { text: string; tt: (k: string, v?: any) => st
   </div>
 }
 
-export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: { t: Turn; onRetry: () => void; onEdit?: () => void; onFixKey?: () => void; split?: boolean; editor?: React.ReactNode; top?: React.ReactNode }) {
+export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top, reader }: { t: Turn; onRetry: () => void; onEdit?: () => void; onFixKey?: () => void; split?: boolean; editor?: React.ReactNode; top?: React.ReactNode; reader?: React.ReactNode }) {
   const { t: tt, s: S } = useI()
   const [active, setActive] = useState(0)
   const [more, setMore] = useState(false)
@@ -338,7 +339,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
 
   // wide screens: the review and the draft stay on the left while the results scroll on the right
   if (split) return (
-    <div className="split">
+    <div className={'split' + (reader ? ' three' : '')}>
       <div className="split-l">
         <div className="glass pane rise split-review">
           <div className="pb-2.5"><h2 className="h">{tt('reviewLabel')}</h2></div>
@@ -350,6 +351,7 @@ export function TurnView({ t, onRetry, onEdit, onFixKey, split, editor, top }: {
       <div className="split-r">
         <div className="split-scroll scroll"><div className="space-y-4">{results}</div></div>
       </div>
+      {reader && <div className="reader-col" style={{ gridColumn: 5 }}>{reader}</div>}
     </div>
   )
 

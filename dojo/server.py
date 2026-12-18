@@ -134,6 +134,11 @@ class H(BaseHTTPRequestHandler):
         if path.startswith("/api/sample_ms/"):
             ms = sample_ms(path.rsplit("/", 1)[1])
             return self._json(200, ms_summary("sample:" + path.rsplit("/", 1)[1], ms)) if ms else self._json(404, {"error": "no such sample"})
+        if path.startswith("/api/ms_blocks/"):   # the parsed paper, block by block, for the paper reader
+            import urllib.parse
+            ms = get_ms(urllib.parse.unquote(path.split("/api/ms_blocks/", 1)[1]))
+            if not ms: return self._json(404, {"error": "no such manuscript"})
+            return self._json(200, dict(title=ms.title, parser=ms.source, blocks=[dict(i=i, kind=c["kind"], page=c["page"], section=c["section"], anchors=[list(a) for a in c["anchors"]], text=c["text"][:4000]) for i, c in enumerate(ms.chunks[:1500])]))
         if path == "/api/status": return self._json(200, dict(REG.status(own=not self.trusted), need_key=not self.trusted, hosts=M.HOSTS, budget=budget.status() if self.trusted else None))
         if path == "/api/modules":
             import registry; return self._json(200, dict(registry.describe(), simulators=dict(active=S.default(), available=S.describe(), modes=S.modes())))

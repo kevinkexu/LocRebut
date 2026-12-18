@@ -9,6 +9,7 @@ import { SettingsModal } from './Settings'
 import { RowMenu } from './RowMenu'
 import { KeyModal, loadKey, saveKey } from './KeyModal'
 import { Icon, LS, Logo, post, uid } from './ui'
+import { PaperReader, gotoPaper } from './PaperReader'
 
 type Ms = { manuscript_id: string; title: string; parser: string; chunks: number; anchors?: Record<string, number>; outline?: string[]; name?: string }
 type Ex = { name: string; title?: string; url?: string; draft?: string; revision?: string; ms?: string }
@@ -60,7 +61,7 @@ export default function App() {
   const [msErr, setMsErr] = useState('')
   const pdfRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
-  const [side, setSide] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1100)
+  const [side, setSide] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1760)
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768)
   useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const f = () => setPhone(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f) }, [])
   const [revOpen, setRevOpen] = useState(false)
@@ -76,8 +77,10 @@ export default function App() {
   const [dock, setDock] = useState(150)
   const [pick, setPick] = useState<string | null>(null)   // which draft version the split view shows; null means the latest
   const [wide, setWide] = useState(false)
+  const [three, setThree] = useState(false)   // room for the paper reader beside the results
+  const [readerOpen, setReaderOpen] = useState(false)
   const mainRo = useRef<ResizeObserver | null>(null)
-  const mainRef = useCallback((e: HTMLElement | null) => { mainRo.current?.disconnect(); if (!e) return; mainRo.current = new ResizeObserver(() => setWide(e.offsetWidth >= 960)); mainRo.current.observe(e) }, [])
+  const mainRef = useCallback((e: HTMLElement | null) => { mainRo.current?.disconnect(); if (!e) return; mainRo.current = new ResizeObserver(() => { setWide(e.offsetWidth >= 960); setThree(e.offsetWidth >= 1180) }); mainRo.current.observe(e) }, [])
   const dockRo = useRef<ResizeObserver | null>(null)
   const dockRef = useCallback((e: HTMLDivElement | null) => { dockRo.current?.disconnect(); if (!e) return; dockRo.current = new ResizeObserver(() => setDock(e.offsetHeight)); dockRo.current.observe(e) }, [])
   const abort = useRef<AbortController | null>(null)
@@ -286,6 +289,12 @@ export default function App() {
       <div className="mt-2 flex items-center justify-end gap-2">{missNote}{modelBtn}{sendBtn}</div>
     </Lens>
   )
+  const readerMs: any = followUp ? chat?.ms || null : ms
+  useEffect(() => {
+    const f = (e: Event) => { const g = (e as CustomEvent).detail; if (!three && !g.again) { setReaderOpen(true); setTimeout(() => gotoPaper({ ...g, again: true }), 250) } }
+    window.addEventListener('rd-goto', f); return () => window.removeEventListener('rd-goto', f)
+  }, [three])
+  const readerNode = <PaperReader ms={readerMs} busy={msBusy} onPick={() => pdfRef.current?.click()} />
   const editor = shown && (
     <Lens className="composer split-editor !rounded-[1.5rem] p-3" bezel={22} blur={16}>
       <div className="h px-2 pt-1">{t('replyForRound', { n: nextRound })}</div>
@@ -382,22 +391,23 @@ export default function App() {
             </Lens>}
             {chat && !side && <Lens className="pointer-events-auto max-w-[60%] !rounded-full px-4 py-2 text-[0.875rem] font-semibold" blur={5} bezel={16}><div className="truncate">{chat.title}</div></Lens>}
             <span className="flex-1" />
+            {!three && readerMs && <button className="glass pointer-events-auto flex h-10 items-center gap-2 !rounded-full px-4 text-[0.875rem] font-semibold" onClick={() => setReaderOpen(o => !o)}><Icon n="book" s={16} />{t('readerOpen')}</button>}
             {chat && <button className="glass pointer-events-auto grid size-10 place-items-center !rounded-full" aria-label={t('exportChat')} title={t('exportChat')} onClick={() => { download(slug(chat.title) + '.md', chatMd(chat), 'text/markdown'); setToast('✓ ' + t('exportChat')) }}><Icon n="download" s={17} /></button>}
           </div>}
 
           {!followUp ? (
             <div className="start-scroll scroll flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-10">
-              <div className="w-full" style={{ maxWidth: wide ? 'min(70rem, 100%)' : 'min(var(--cw), 100%)' }}>
+              <div className="w-full" style={{ maxWidth: wide && three ? 'min(100rem, 100%)' : wide ? 'min(70rem, 100%)' : 'min(var(--cw), 100%)' }}>
                 <h1 className="mt-0 mb-7 text-center text-[clamp(1.75rem,3vw,2.25rem)] leading-tight font-semibold tracking-tight text-balance">{t('greeting')}</h1>
                 {phone && exChips}
-                {wide ? pair : startCards}
+                {wide && three ? <div className="start-3">{pair}<div className="reader-col">{readerNode}</div></div> : wide ? pair : startCards}
                 {!phone && cfg?.examples?.length > 0 && <div className="mt-5 flex flex-wrap justify-center gap-2">{cfg.examples.map((e: any) => (
                   <button key={e.name} className={`chip ${exSel?.name === e.name ? 'on' : ''}`} title={e.title} onClick={() => { setInput(e.review); setDraft(e.draft || ''); setExSel(e); if (e.ms) useSample(e.ms); setTimeout(() => { document.querySelectorAll('.pair textarea').forEach(x => { x.scrollTop = 0 }); taRef.current?.focus({ preventScroll: true }); if (taRef.current) taRef.current.scrollTop = 0 }, 30) }}>{e.venue ? <span className="text-ink3">{e.venue}</span> : null}{t('ex:' + e.name) === 'ex:' + e.name ? e.name : t('ex:' + e.name)}</button>))}</div>}
               </div>
             </div>
           ) : wide && shown ? (
             <div className="split-wrap">
-              <div key={shown.id} className="contents"><TurnView split t={shown} editor={editor} onRetry={() => run({ cid: chat!.id, turn: shown })} onFixKey={fixKey}
+              <div key={shown.id} className="contents"><TurnView split reader={three ? readerNode : undefined} t={shown} editor={editor} onRetry={() => run({ cid: chat!.id, turn: shown })} onFixKey={fixKey}
                 top={<>
                   {latest && shown.id !== latest.id && <div className="glass-strong flex items-center gap-3 !rounded-full px-4 py-2 text-[0.8125rem]"><span className="flex-1">{t('viewingRound', { n: shown.round || turns.indexOf(shown) + 1 })}</span><button className="linkbtn" onClick={() => setPick(null)}>{t('jumpLatest')}</button></div>}
                   <Rounds turns={turns} shown={shown.id} onPick={id => setPick(id === latest?.id ? null : id)} />
@@ -417,6 +427,7 @@ export default function App() {
               </div>
             </>
           )}
+          {!three && readerOpen && <PaperReader drawer ms={readerMs} busy={msBusy} onPick={() => pdfRef.current?.click()} onClose={() => setReaderOpen(false)} />}
           {drag && <div className="fade-in pointer-events-none absolute inset-3 z-30 grid place-items-center rounded-[1.5rem] border-2 border-dashed border-acc bg-accsoft text-[1rem] text-acc">.txt / .md</div>}
         </main>
 
