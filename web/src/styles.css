@@ -454,3 +454,13 @@ html, body { overflow-x: clip; }
 .start-3 { display: grid; grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); gap: 1rem; align-items: stretch; width: 100%; max-width: 100rem; }
 .start-3 .reader-col { position: relative; min-height: 24rem; }
 .start-3 .reader-col > .reader { position: absolute; inset: 0; }
+
+/* paper reader: the original PDF, page by page */
+.pdf-bar { display: flex; align-items: center; gap: .4rem; margin-top: .55rem; }
+.pdf-pg { width: 2.4rem; text-align: center; border: 1px solid var(--line); border-radius: .6rem; background: transparent; color: var(--ink); font: inherit; font-size: .8125rem; padding: .2rem 0; }
+.pdf-body { flex: 1; min-height: 0; overflow: auto; padding: .875rem 0 1.2rem; position: relative; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.pdf-page { position: relative; margin: 0 auto .75rem; background: #fff; box-shadow: 0 1px 3px rgba(20, 30, 60, .18), 0 6px 18px rgba(20, 30, 60, .08); }
+.pdf-page canvas { display: block; }
+.pdf-page .textLayer { position: absolute; inset: 0; }
+.pdf-hl { position: absolute; border-radius: 4px; background: rgba(255, 213, 0, .34); mix-blend-mode: multiply; box-shadow: 0 0 0 1.5px rgba(214, 160, 0, .75); pointer-events: none; animation: pdfhl .5s ease-out; }
+@keyframes pdfhl { from { background: rgba(255, 213, 0, .8); } to { background: rgba(255, 213, 0, .34); } }

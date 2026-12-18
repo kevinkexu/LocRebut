@@ -14,7 +14,7 @@ from examples import EXAMPLES
 REG = M.Registry()
 _DIST = os.path.join(os.path.dirname(__file__), "..", "web", "dist")
 WEB = os.environ.get("RD_WEB") or _DIST   # the built front end, committed in web/dist
-MIME = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2", ".ico": "image/x-icon"}
+MIME = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2", ".ico": "image/x-icon"}
 
 TOKEN = os.environ.get("RD_TOKEN", "")
 TOKEN_SHA = os.environ.get("RD_TOKEN_SHA256", "")   # a deployment can hold only the hash of the link's key
@@ -70,6 +70,7 @@ def parse_limited(data):
     finally: ex.shutdown(wait=False); _PARSE_SLOTS.release()
 MINERU = os.environ.get("RD_MINERU", "")   # path of `mineru-kit`; set on the local full version, empty on the CPU Space (pypdf fallback)
 _MS, _MS_LOCK = {}, __import__("threading").Lock()   # manuscript_id -> Manuscript, parsed once per upload, kept in memory only
+PDF_DIR = os.environ.get("RD_SAMPLES_PDF", os.path.join(os.path.dirname(__file__), "..", "assets", "samples_pdf"))   # original PDFs of the built-in examples
 MS_DIR = os.environ.get("RD_SAMPLES_MS", os.path.join(os.path.dirname(__file__), "..", "assets", "samples_ms"))   # pre-parsed MinerU samples
 
 def parse_pdf(data):
@@ -134,6 +135,12 @@ class H(BaseHTTPRequestHandler):
         if path.startswith("/api/sample_ms/"):
             ms = sample_ms(path.rsplit("/", 1)[1])
             return self._json(200, ms_summary("sample:" + path.rsplit("/", 1)[1], ms)) if ms else self._json(404, {"error": "no such sample"})
+        if path.startswith("/api/sample_pdf/"):   # the original PDF of a built-in example, for the paper reader
+            import urllib.parse
+            f = os.path.join(PDF_DIR, os.path.basename(urllib.parse.unquote(path.split("/api/sample_pdf/", 1)[1])) + ".pdf")
+            if not os.path.isfile(f): return self._json(404, {"error": "no such pdf"})
+            b = open(f, "rb").read()
+            self.send_response(200); self.send_header("Content-Type", "application/pdf"); self.send_header("Content-Length", str(len(b))); self.send_header("Cache-Control", "public, max-age=3600"); self.end_headers(); self.wfile.write(b); return
         if path.startswith("/api/ms_blocks/"):   # the parsed paper, block by block, for the paper reader
             import urllib.parse
             ms = get_ms(urllib.parse.unquote(path.split("/api/ms_blocks/", 1)[1]))

@@ -9,7 +9,8 @@ import { SettingsModal } from './Settings'
 import { RowMenu } from './RowMenu'
 import { KeyModal, loadKey, saveKey } from './KeyModal'
 import { Icon, LS, Logo, post, uid } from './ui'
-import { PaperReader, gotoPaper } from './PaperReader'
+import { gotoPaper } from './PaperReader'
+import { PdfReader } from './PdfReader'
 
 type Ms = { manuscript_id: string; title: string; parser: string; chunks: number; anchors?: Record<string, number>; outline?: string[]; name?: string }
 type Ex = { name: string; title?: string; url?: string; draft?: string; revision?: string; ms?: string }
@@ -60,6 +61,7 @@ export default function App() {
   const [msBusy, setMsBusy] = useState(false)
   const [msErr, setMsErr] = useState('')
   const pdfRef = useRef<HTMLInputElement>(null)
+  const pdfUrls = useRef<Record<string, string>>({})   // blob URLs of the PDFs uploaded in this tab, by manuscript id
   const [busy, setBusy] = useState(false)
   const [side, setSide] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1760)
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768)
@@ -97,6 +99,7 @@ export default function App() {
     try {
       const j = await (await fetch('/api/manuscript', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: f })).json()
       if (j.error) throw new Error(j.error)
+      pdfUrls.current[j.manuscript_id] = URL.createObjectURL(f)
       setMs({ ...j, name: f.name.replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, 80) })
     } catch (e: any) { setMsErr(t('msFail', { e: locMsg(S.lang, e.message || String(e)) })) }
     setMsBusy(false)
@@ -294,7 +297,8 @@ export default function App() {
     const f = (e: Event) => { const g = (e as CustomEvent).detail; if (!three && !g.again) { setReaderOpen(true); setTimeout(() => gotoPaper({ ...g, again: true }), 250) } }
     window.addEventListener('rd-goto', f); return () => window.removeEventListener('rd-goto', f)
   }, [three])
-  const readerNode = <PaperReader ms={readerMs} busy={msBusy} onPick={() => pdfRef.current?.click()} />
+  const readerSrc: string | null = readerMs ? (readerMs.manuscript_id.startsWith('sample:') ? '/api/sample_pdf/' + encodeURIComponent(readerMs.manuscript_id.slice(7)) : pdfUrls.current[readerMs.manuscript_id] || null) : null
+  const readerNode = <PdfReader ms={readerMs} src={readerSrc} busy={msBusy} onPick={() => pdfRef.current?.click()} />
   const editor = shown && (
     <Lens className="composer split-editor !rounded-[1.5rem] p-3" bezel={22} blur={16}>
       <div className="h px-2 pt-1">{t('replyForRound', { n: nextRound })}</div>
@@ -427,7 +431,7 @@ export default function App() {
               </div>
             </>
           )}
-          {!three && readerOpen && <PaperReader drawer ms={readerMs} busy={msBusy} onPick={() => pdfRef.current?.click()} onClose={() => setReaderOpen(false)} />}
+          {!three && readerOpen && <PdfReader drawer ms={readerMs} src={readerSrc} busy={msBusy} onPick={() => pdfRef.current?.click()} onClose={() => setReaderOpen(false)} />}
           {drag && <div className="fade-in pointer-events-none absolute inset-3 z-30 grid place-items-center rounded-[1.5rem] border-2 border-dashed border-acc bg-accsoft text-[1rem] text-acc">.txt / .md</div>}
         </main>
 
