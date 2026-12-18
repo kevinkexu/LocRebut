@@ -364,7 +364,7 @@ def stream(backend, label, review, draft, k=None, cfg=None, previous=None, manus
     if manuscript is not None:
         import diagnose
         evs = ms_evidence(manuscript, concerns, draft=draft)
-        yield dict(type="evidence", items=[[dict(page=e["page"], section=e["section"], anchors=e["anchors"], kind=e["kind"], text=e["text"][:400]) for e in ev] for _, ev in evs])
+        yield dict(type="evidence", items=[[dict(idx=e["idx"], page=e["page"], section=e["section"], anchors=e["anchors"], kind=e["kind"], text=e["text"][:400]) for e in ev] for _, ev in evs])
         checks = diagnose.check(backend, review, draft, concerns, evidence=[t for t, _ in evs], precs=precs) if setting == "B" else []
         # major / minor tag per concern (one call per review, kept on the concerns so later rounds that reuse them do not call again);
         # the UI groups concerns by it, and sim_extra already marks [major] / [minor] when the tag is present
