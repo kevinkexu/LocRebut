@@ -6,11 +6,6 @@
 </p>
 
 <p align="center">
-  <b><a href="https://kevinkexu.github.io">Ke Xu</a> &nbsp; <a href="https://wuizakaseiyo.github.io/">Yuxuan Huang</a> &nbsp; <a href="https://mengfn.github.io/">Meng Fang</a></b><br>
-  University of Liverpool
-</p>
-
-<p align="center">
   LocRebut takes the review, your draft reply and the paper PDF and does two jobs for every concern of the review:
   it shows how authors of accepted papers answered similar concerns, and it judges whether your reply will satisfy the reviewer.
   You revise and run the next round. It never writes the reply for you.

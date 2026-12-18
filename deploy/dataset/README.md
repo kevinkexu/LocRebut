@@ -29,7 +29,7 @@ configs:
 
 # LocRebut data
 
-The precedent library and evaluation sets behind **LocRebut: A Local Assistant for Round-by-Round Rebuttal Revision**, by Ke Xu, Yuxuan Huang and Meng Fang at the University of Liverpool. The paper is coming soon.
+The precedent library and evaluation sets behind **LocRebut: A Local Assistant for Round-by-Round Rebuttal Revision**. The paper is coming soon.
 
 [Project page](https://kevinkexu.github.io/LocRebut/) · [2-minute video](https://kevinkexu.github.io/LocRebut/#video) · [Live demo](https://xxxxxxk-locrebut.hf.space) · [Code](https://github.com/kevinkexu/LocRebut)
 
