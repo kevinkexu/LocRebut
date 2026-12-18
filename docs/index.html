@@ -204,22 +204,26 @@ thead tr.grp th{text-align:center;border-bottom:1px solid var(--rule);padding-bo
 <div class="col">
   <p><b>Review Point Extraction.</b> The review is split into concerns, each with its type and a major or minor tag.</p>
   <p><b>Precedent Retrieval.</b> The Precedents panel returns five precedents per concern from the library, each with the authors’ reply, whether the reviewer then raised the score, and a link to the discussion. This job reads only the review.</p>
-  <p><b>Rebuttal Outcome Prediction.</b> Coverage and Citation Verification marks every concern addressed, partially addressed or unaddressed, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites. A location your paper does not have is flagged. The Rebuttal Outcome Prediction step then reads the whole draft and judges whether the reviewer will be satisfied, as fully resolved, partially resolved or unresolved, with a score-increase probability. You choose the evaluation method. In direct judgment, a judge or an area chair judges the reply and gives the verdict: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge and Multi-Agent Debate. In reviewer simulation, a model plays the reviewer, rewrites the review, and the verdict comes from that review: AgentReview and Single-LLM Reviewer. Another method can be registered in <code>dojo/simulate.py</code>.</p>
+  <p><b>Rebuttal Outcome Prediction.</b> Coverage and Citation Verification marks every concern addressed, partially addressed or unaddressed, shows the passages of your paper that speak to it, and looks up every table, figure and section the reply cites. A location your paper does not have is flagged. A click on a cited location opens it in the paper reader beside the results. The Rebuttal Outcome Prediction step then reads the whole draft and judges whether the reviewer will be satisfied, as fully resolved, partially resolved or unresolved, with a score-increase probability. You choose the evaluation method. In direct judgment, a judge or an area chair judges the reply and gives the verdict: LLM-as-a-Judge + Checks (default), LLM-as-a-Judge and Multi-Agent Debate. In reviewer simulation, a model plays the reviewer, rewrites the review, and the verdict comes from that review: AgentReview and Single-LLM Reviewer. Another method can be registered in <code>dojo/simulate.py</code>.</p>
 </div>
+<figure class="wide">
+  <img src="assets/ui-three-col.jpg" width="2400" height="1350" style="display:block;width:100%;height:auto" alt="The interface after Round 2 in three columns: the review and the reply on the left, the revision rounds, outcome prediction and coverage and citation verification in the middle, and the paper on the right with Table 4 highlighted after a click on the cited location">
+  <figcaption>Figure 2. The interface in three columns: your review and reply on the left, what LocRebut returns in the middle, and your own paper on the right. A click on a location that the reply cites, here Table 4, opens that place in the paper.</figcaption>
+</figure>
 <div class="col">
   <h2 id="rounds">Revision rounds</h2>
   <p>You revise the reply and run the next round. The same concerns are checked again, a grid shows how each one moved from round to round, and the Rebuttal Outcome Prediction step sees your earlier replies and its earlier judgments before it judges the new one.</p>
 </div>
 <figure class="wide">
   <div class="cards">
-    <img src="assets/card-rounds.jpg" width="1144" height="892" alt="The Revision Rounds card after three rounds on an ICLR 2023 review: a tile per round with the evaluation method, the number of concerns addressed and the chance of a raise, and a grid of concerns by round">
-    <img src="assets/card-check.jpg" width="1144" height="1492" alt="The paper check of Round 2: each concern with its status, the change since Round 1, the location in the paper the reply cites, the quoted reply and the matching passage of the paper">
+    <img src="assets/card-rounds.jpg" width="1144" height="763" alt="The Revision Rounds card after three rounds on an ICLR 2023 review: a tile per round with the evaluation method, the number of concerns addressed and the chance of a raise, and a grid of concerns by round">
+    <img src="assets/card-check.jpg" width="1144" height="1237" alt="The paper check of Round 2: each concern with its status, the change since Round 1, the location in the paper the reply cites, the quoted reply and the matching passage of the paper">
   </div>
-  <figcaption>Figure 2. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different evaluation methods. Left, the revision rounds. Right, coverage and citation verification of the authors' reply, with major concerns first.</figcaption>
+  <figcaption>Figure 3. Rounds on a built-in ICLR 2023 example. Round 1 is a short draft written for the demo. Later rounds send the authors' real reply to different evaluation methods. Left, the revision rounds. Right, coverage and citation verification of the authors' reply, with major concerns first.</figcaption>
 </figure>
 <figure class="col">
-  <img src="assets/card-sim.jpg" width="1144" height="1038" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The Outcome Prediction card of a round judged by Multi-Agent Debate: the area chair's decision, then the member who role-plays the reviewer and the one who argues the authors' side">
-  <figcaption>Figure 3. The Outcome Prediction card of the same example judged by Multi-Agent Debate.</figcaption>
+  <img src="assets/card-sim.jpg" width="1144" height="791" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto" alt="The Outcome Prediction card of a round judged by Multi-Agent Debate: the area chair's decision, then the member who role-plays the reviewer and the one who argues the authors' side">
+  <figcaption>Figure 4. The Outcome Prediction card of the same example judged by Multi-Agent Debate.</figcaption>
 </figure>
 
 <div class="col">
